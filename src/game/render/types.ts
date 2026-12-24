@@ -17,5 +17,8 @@ export type HighwayLook = {
   lookahead: number;
   hidden: boolean;
   calm: boolean;
-  /** Show a plain tick for hits, for modes that do not judge timing. */ plainHits?: boolean;
+  /** Show a plain tick for hits, for modes that do not judge timing. */
+  plainHits?: boolean;
+  /** False leaves out the word over the neck, such as PERFECT. */
+  showJudgement?: boolean;
 };

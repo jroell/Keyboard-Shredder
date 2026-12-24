@@ -25,6 +25,7 @@ export default function Title({ active, onStart }: Props) {
       fx: save.equipped.fx,
       hidden: false,
       calm,
+      showJudgement: false,
     }),
     [save.equipped, calm],
   );
@@ -40,8 +41,13 @@ export default function Title({ active, onStart }: Props) {
   useEffect(() => {
     if (!active || leaving) return;
     const start = (event: Event) => {
-      if (event instanceof KeyboardEvent && (event.metaKey || event.ctrlKey || event.altKey || event.code === 'Tab'))
+      // Shift on its own is the start of Shift and Tab.
+      if (
+        event instanceof KeyboardEvent &&
+        (event.metaKey || event.ctrlKey || event.altKey || event.key === 'Tab' || event.key === 'Shift')
+      )
         return;
+      if (event.target instanceof Element && event.target.closest('a')) return;
       begin();
     };
     window.addEventListener('keydown', start);
@@ -74,16 +80,19 @@ export default function Title({ active, onStart }: Props) {
           <span>Keyboard</span>
           <span>Shredder</span>
         </h1>
-        <p className="title-tag">Shred 43 songs. Battle your friends. Type faster without noticing.</p>
       </div>
-      <button className="press-start" disabled={!active} onClick={begin}>
-        Press any key
-      </button>
-      <footer className="title-foot">
-        <span>1 or 2 players</span>
-        <span>Keyboard or touch</span>
-        <span>Free to play</span>
-      </footer>
+      <div className="title-start">
+        <p className="title-tag">43 songs, battles on one keyboard or online, and lessons that teach touch typing.</p>
+        <button className="press-start" disabled={!active} onClick={begin}>
+          <span className="keyboard-only">Press any key</span>
+          <span className="touch-only">Tap to play</span>
+        </button>
+        <footer className="title-foot">
+          <span className="title-facts">Free, no sign-up</span>
+          <a href="https://jasonroell.com">By Jason Roell</a>
+          <a href="https://github.com/jroell/Keyboard-Shredder">Source</a>
+        </footer>
+      </div>
     </main>
   );
 }

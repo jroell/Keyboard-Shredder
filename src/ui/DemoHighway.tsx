@@ -70,11 +70,8 @@ export default function DemoHighway({
     scoring.onEvent = event => highway.onScore(event, performance.now());
     renderer.setHighways([highway]);
     if (look.calm) {
-      scoring.onEvent = null;
-      for (let time = 0; time <= STILL_MS; time += 16) {
-        botStep(scoring, events, bot, time, 1, () => {});
-        scoring.tick(time);
-      }
+      const ahead = events.filter(event => event.timeMs > STILL_MS);
+      highway.reset(new Scoring(ahead, 110), ahead);
       const still = () => {
         renderer.resize();
         renderer.draw(chart, STILL_MS);

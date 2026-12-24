@@ -348,7 +348,7 @@ export class Highway {
 
     this.drawTargets(ctx, timeMs, now, true);
     this.particles.draw(ctx, dt);
-    if (this.judge)
+    if (this.judge && look.showJudgement !== false)
       drawJudgement(ctx, this.judge, {
         x: this.x + this.w / 2,
         baseline: this.strikeY - this.h * 0.2,

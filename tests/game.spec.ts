@@ -127,7 +127,7 @@ async function seedPlayer(page: Page, name = 'Tester') {
 }
 
 async function enterMenu(page: Page) {
-  await expect(button(page, 'Press any key')).toBeEnabled();
+  await expect(button(page, /^(Press any key|Tap to play)$/)).toBeEnabled();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
 }
@@ -1414,6 +1414,36 @@ test('A standard guitar controller strums through the menu and hits every song n
   await waitForResults(page, 'Standing ovation');
   await expect(stat(page, 'Notes hit')).toHaveText('100%');
   await expect(stat(page, 'Stray presses')).toHaveText('1');
+});
+
+test('On the title screen nothing is drawn over the tagline from 360 to 2560 px wide, and the footer links do not start the game.', async ({
+  page,
+  game,
+}) => {
+  await seedPlayer(page);
+  await page.goto(game.url);
+  await expect(button(page, 'Press any key')).toBeVisible();
+  for (const [width, height] of [
+    [360, 740],
+    [844, 390],
+    [1024, 768],
+    [1440, 900],
+    [2560, 1440],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const [neck, logo, tagline] = await Promise.all(
+      ['.demo-highway', '.logo', '.title-tag'].map(selector => page.locator(selector).boundingBox()),
+    );
+    expect(neck!.y + neck!.height, `neck at ${width} px`).toBeLessThanOrEqual(tagline!.y);
+    expect(logo!.y + logo!.height, `logo at ${width} px`).toBeLessThanOrEqual(tagline!.y);
+  }
+  const source = page.getByRole('link', { name: 'Source' });
+  await source.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByRole('link', { name: 'By Jason Roell' })).toBeFocused();
+  await page.route('https://github.com/**', route => route.fulfill({ body: 'Source code' }));
+  await source.click();
+  await expect(page).toHaveURL('https://github.com/jroell/Keyboard-Shredder');
 });
 
 test('The title screen opens the main menu while the server settings are still loading.', async ({ page, game }) => {
