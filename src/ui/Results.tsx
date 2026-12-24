@@ -11,10 +11,10 @@ import { weakestKeys } from '../../shared/typing';
 import type { Recording } from '../lib/recording';
 import { fetchBoard, fetchVenueBoard, submitScore, type Board, type Submitted, type VenueBoard } from '../lib/api';
 import { sfx } from '../game/sfx';
+import { recordHeadlineSet } from '../state/progress';
 import { saveStore, settingsStore, useCell } from '../state/store';
-import { songCleared } from '../App';
 import { useApp } from '../state/app-context';
-import { clock, SECTIONS, weakestSection, type RunResult, type RunSetup } from './GameScreen';
+import { clock, SECTIONS, songCleared, weakestSection, type RunResult, type RunSetup } from '../game/run';
 import KeyboardGuide, { fingerName } from './KeyboardGuide';
 import confetti from 'canvas-confetti';
 
@@ -239,6 +239,13 @@ export default function Results({
   const failed = summary.failed;
   // The last song of a finished headline set shows the whole set: its total, and stars and grade from the average rating.
   const setDone = !!setup.set && !failed && songCleared(summary) && setup.set.index + 1 === setup.set.ids.length;
+  // A finished headline set keeps its best total and rating.
+  useEffect(() => {
+    if (!setup.set || !setDone) return;
+    const ratings = [...setup.set.ratings, summary.rating];
+    recordHeadlineSet(`${setup.set.name}:${setup.difficulty}`, setup.set.score + summary.score, ratings);
+    // oxlint-disable-next-line react/exhaustive-deps -- Recorded once per result.
+  }, [result]);
   const setAverage = setup.set
     ? [...setup.set.ratings, summary.rating].reduce((total, value) => total + value, 0) / (setup.set.ratings.length + 1)
     : 0;

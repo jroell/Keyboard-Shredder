@@ -1,39 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Pause, Play, RotateCcw, Star, LogOut } from 'lucide-react';
-import type { Difficulty, SongEvent } from '../../shared/song';
+import type { Difficulty } from '../../shared/song';
 import { canFail, difficultyNames, notesFor } from '../../shared/difficulty';
-import { applyMods, finalScore, MODS, playbackRate, windowFor, type ModId } from '../../shared/modifiers';
-import { gradeFor, isFullCombo, starProgress, starsFor } from '../../shared/rating';
-import type { RunMode, RunSummary } from '../../shared/progression';
-import {
-  ALL_TYPING_KEYS,
-  baseKey,
-  buildTypingChart,
-  charFor,
-  wpm,
-  type KeyStats,
-  type TypingChart,
-  type TypingLesson,
-  type TypingOptions,
-} from '../../shared/typing';
+import { applyMods, finalScore, MODS, playbackRate, windowFor } from '../../shared/modifiers';
+import { isFullCombo, starProgress } from '../../shared/rating';
+import { ALL_TYPING_KEYS, baseKey, buildTypingChart, charFor, wpm, type TypingChart } from '../../shared/typing';
 import { keyLabel } from '../../shared/practice';
 import { sectionNames } from '../../shared/sections';
 import type { ScoreEvent, Scoring } from '../../shared/scoring';
 import type { Recording } from '../lib/recording';
 import { stageArt } from '../lib/stage-art';
-import {
-  GameSession,
-  type InputLog,
-  type Match,
-  type PlayerSetup,
-  type SessionEvent,
-  type SessionState,
-} from '../game/session';
+import { GameSession, type Match, type PlayerSetup, type SessionEvent, type SessionState } from '../game/session';
 import { beatPulse, Highway, StageRenderer, type LaneLayout } from '../game/renderer';
 import { laneLayout, typingLayout } from '../game/layouts';
 import { FINGER_COLORS } from '../game/themes';
 import { sfx } from '../game/sfx';
 import type { ShredderHandle } from '../game/test-handle';
+import { SECTIONS, TYPING_WINDOWS, type RunResult, type RunSetup } from '../game/run';
+import { summarizeRun } from '../game/summary';
 import { launchParams } from '../state/launch-params';
 import { looksLikeGuitar, padFocus, padName, PadReader, pads } from '../game/gamepad';
 import { currentPlayer, laneColors, saveStore, settingsStore, useCell } from '../state/store';
@@ -41,64 +25,6 @@ import { completeRun, creditPlayer, type Outcome } from '../state/progress';
 import PlayerHud, { type HudHandle } from './PlayerHud';
 import KeyboardGuide, { type KeyboardHandle } from './KeyboardGuide';
 import Results from './Results';
-
-export type RunSetup = {
-  mode: RunMode;
-  difficulty: Difficulty;
-  mods: ModId[];
-  typing?: { options: TypingOptions; lesson?: TypingLesson };
-  /** `seats` holds the saved player id in each seat, or null for a guest or the computer. Each saved player earns their own XP. */
-  party?: {
-    coop: boolean;
-    cpu?: number;
-    names: [string, string];
-    difficulties?: [Difficulty, Difficulty];
-    seats?: [string | null, string | null];
-  };
-  /** Several songs played back to back as one set, with a running total. */
-  /** `weak` holds each finished song's costliest section, so the set summary can open practice there. */
-  set?: {
-    name: string;
-    ids: string[];
-    index: number;
-    score: number;
-    ratings: number[];
-    scores?: number[];
-    weak?: number[];
-  };
-  /** Loop one part of the song at a chosen speed. Nothing is saved or ranked. */
-  practice?: { startMs: number; endMs: number; rate: number };
-  tour?: boolean;
-  daily?: string;
-  challenge?: { name: string; score: number };
-  tutorial?: boolean;
-};
-
-export type RunResult = {
-  summary: RunSummary;
-  outcome: Outcome;
-  log: InputLog;
-  scorings: Scoring[];
-  events: SongEvent[];
-  /** Party: saved players other than the active one who were credited on their own profiles, and whether the active player sat out. */
-  credited?: { name: string; xp: number; level: number; leveled: boolean }[];
-  spectator?: boolean;
-  /** Party rematch: each seat's best streak from the round before. */
-  goals?: number[];
-  keyStats?: KeyStats;
-  typing?: TypingChart;
-  typingAccuracy?: number;
-  hitOffsetMs: number | null;
-  /** Signed timing of every hit in ms. Negative is early. */
-  offsets: number[];
-  windowMs: number;
-  /** The run was paused at least once. */
-  paused: boolean;
-  /** Every moment that cost points or the streak: a missed note, a stray press or a hold let go early. */
-  troubles: { timeMs: number; kind: 'miss' | 'stray' | 'drop'; streak: number }[];
-  /** A typing run where the song waited for each letter, so timing was not judged. */
-  waited: boolean;
-};
 
 type Props = {
   recording: Recording;
@@ -118,25 +44,6 @@ type Props = {
 /** Minutes, seconds and tenths, for a loop edge that moves less than a second per step. */
 const fineClock = (ms: number) =>
   `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor(ms / 100) % 10}`;
-export const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
-
-/** A song is split into this many sections for practice and for the results timeline. */
-export const SECTIONS = 8;
-
-/** The section of a finished run that cost the most: missed notes, stray presses and holds let go early. */
-export function weakestSection(result: Pick<RunResult, 'events' | 'scorings' | 'troubles'>, durationMs: number) {
-  const size = durationMs / SECTIONS;
-  const scoring = result.scorings[0];
-  const cost = Array.from({ length: SECTIONS }, (_, index) => {
-    const inside = (timeMs: number) => timeMs >= index * size && timeMs < (index + 1) * size;
-    const judged = result.events.filter(event => inside(event.timeMs) && scoring.consumed.has(event.id));
-    return (
-      judged.filter(event => !scoring.hitOffsets.has(event.id)).length +
-      result.troubles.filter(item => item.kind !== 'miss' && inside(item.timeMs)).length
-    );
-  });
-  return cost.indexOf(Math.max(...cost));
-}
 type PracticePass = { hits: number; total: number; rating: number; drops: number };
 
 const TUTORIAL_TIPS: [number, string][] = [
@@ -146,8 +53,6 @@ const TUTORIAL_TIPS: [number, string][] = [
   [15000, 'Good timing fills the amp. When it glows, press SPACE for double points.'],
   [22000, 'Watch the crowd meter. Clean playing keeps them cheering.'],
 ];
-
-const TYPING_WINDOWS: Record<Difficulty, number> = { beginner: 260, easy: 240, medium: 176, hard: 136, expert: 104 };
 
 const botSkill = () => {
   const value = Number(launchParams.bot);
@@ -557,102 +462,29 @@ export default function GameScreen({
       const game = session.current;
       if (!game) return;
       const scoring = game.scorings[0];
-      const tally = scoring.tally;
       const events = players[0].events;
       const offsets = [...scoring.hitOffsets.values()];
-      const span = events.length ? events.at(-1)!.timeMs - events[0].timeMs : 0;
-      let keyStats: KeyStats | undefined;
-      if (typing) {
-        keyStats = {};
-        for (const event of events) {
-          if (failed && !scoring.consumed.has(event.id)) continue;
-          const code = baseKey(typing.keys[event.lanes[0]]);
-          const stat = (keyStats[code] ??= { attempts: 0, hits: 0, timingTotal: 0 });
-          const offset = scoring.hitOffsets.get(event.id);
-          stat.attempts++;
-          if (offset !== undefined) {
-            stat.hits++;
-            stat.timingTotal += Math.abs(offset);
-          }
-        }
-      }
-      const fair = !!setup.party?.difficulties && setup.party.difficulties[0] !== setup.party.difficulties[1];
-      const other = game.scorings[1];
-      if (keyStats && typing) {
-        for (const lane of game.confused) {
-          const stat = (keyStats[baseKey(typing.keys[lane])] ??= { attempts: 0, hits: 0, timingTotal: 0 });
-          stat.attempts++;
-        }
-      }
-      const partyWin =
-        setup.party && !setup.party.coop && other
-          ? fair
-            ? scoring.rating > other.rating
-            : scoring.score > other.score
-          : undefined;
-      const summary: RunSummary = {
-        songId: song.id,
-        mode: setup.mode,
-        difficulty: setup.difficulty,
-        mods: setup.mods,
-        score: finalScore(scoring.score, setup.mods),
-        rating: scoring.rating,
-        stars: failed ? 0 : starsFor(tally),
-        grade: gradeFor(tally, failed),
-        perfects: scoring.perfects,
-        greats: scoring.greats,
-        goods: scoring.goods,
-        misses: scoring.misses,
-        wrongKeys: scoring.wrongKeys,
-        totalNotes: events.length,
-        bestCombo: scoring.bestCombo,
-        fullCombo: !failed && isFullCombo(tally),
+      const { summary, seatSummary, keyStats, typingAccuracy } = summarizeRun({
         failed,
-        boostsUsed: scoring.boostsUsed,
-        durationMs: Math.max(0, Math.min(chart.durationMs, game.rawTime())),
-        // In wait mode speed is the learner's own: letters after the first, over the time from first key to last.
-        // Party rewards belong to the profile that is signed in on this device, so a win only counts when that player sat in seat 1.
-        won:
-          partyWin && setup.party && !setup.party.seats && setup.party.names[0] !== (save.name || 'Player 1')
-            ? false
-            : partyWin,
-        wpm: typing
-          ? game.wait
-            ? wpm(Math.max(0, scoring.hits - 1), Math.max(1000, game.lastKeyAt - game.firstKeyAt))
-            : wpm(scoring.hits, Math.max(1000, span))
-          : undefined,
-        lessonId: setup.typing?.lesson?.id,
-        genre: song.genre,
-      };
-      // One decimal, rounded down, so 100% is only ever shown for a clean passage.
-      const attempts = scoring.hits + scoring.misses + scoring.wrongKeys;
-      const typingAccuracy = typing ? (attempts ? Math.floor((1000 * scoring.hits) / attempts) / 10 : 0) : undefined;
+        song,
+        durationMs: chart.durationMs,
+        setup,
+        players,
+        scorings: game.scorings,
+        typing,
+        session: {
+          confused: game.confused,
+          wait: game.wait,
+          firstKeyAt: game.firstKeyAt,
+          lastKeyAt: game.lastKeyAt,
+          playedToMs: game.rawTime(),
+        },
+        playerName: save.name || 'Player 1',
+      });
       // Slow-mo is practice: it earns nothing and leaves records alone.
       const counted = bot === undefined && !matchRef.current && !setup.practice && playbackRate(setup.mods) === 1;
       // In party mode each saved player is credited on their own profile. The active profile's result fills the XP panel.
       const seats = setup.party?.seats;
-      const seatSummary = (index: number): RunSummary => {
-        if (index === 0 || !other) return { ...summary, won: partyWin };
-        const theirs = other.tally;
-        return {
-          ...summary,
-          difficulty: setup.party?.difficulties?.[1] ?? setup.difficulty,
-          score: finalScore(other.score, setup.mods),
-          rating: other.rating,
-          stars: starsFor(theirs),
-          grade: gradeFor(theirs, false),
-          perfects: other.perfects,
-          greats: other.greats,
-          goods: other.goods,
-          misses: other.misses,
-          wrongKeys: other.wrongKeys,
-          totalNotes: players[1].events.length,
-          bestCombo: other.bestCombo,
-          fullCombo: isFullCombo(theirs),
-          boostsUsed: other.boostsUsed,
-          won: partyWin === undefined ? undefined : fair ? other.rating > scoring.rating : other.score > scoring.score,
-        };
-      };
       const credited: { name: string; xp: number; level: number; leveled: boolean }[] = [];
       const activeSeat = seats ? seats.indexOf(currentPlayer) : 0;
       if (seats && counted) {

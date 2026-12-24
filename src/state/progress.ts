@@ -8,7 +8,7 @@ import {
   type KeyStats,
   type TypingLesson,
 } from '../../shared/typing';
-import { keyStatsStore, lessonStore, saveStore, tourStore, wpmStore } from './store';
+import { keyStatsStore, lessonStore, saveStore, setStore, tourStore, wpmStore } from './store';
 
 export type RunExtras = {
   tourAccuracy?: number;
@@ -123,5 +123,22 @@ export function creditPlayer(id: string, summary: RunSummary): { xp: number; lev
     return { xp: outcome.xp.total, level: outcome.levelAfter, leveled: outcome.levelAfter > outcome.levelBefore };
   } catch {
     return null;
+  }
+}
+
+/** Keeps the best total and average rating of a headline set. Platinum needs 85 or better on every song, and stays. */
+export function recordHeadlineSet(key: string, score: number, ratings: number[]) {
+  const rating = ratings.reduce((total, value) => total + value, 0) / ratings.length;
+  const previous = setStore.get()[key];
+  const platinum = ratings.every(value => value >= 85) || !!previous?.platinum;
+  if (!previous || score > previous.score || rating > previous.rating || platinum !== !!previous.platinum) {
+    setStore.set(all => ({
+      ...all,
+      [key]: {
+        score: Math.max(score, previous?.score ?? 0),
+        rating: Math.max(rating, previous?.rating ?? 0),
+        ...(platinum ? { platinum } : {}),
+      },
+    }));
   }
 }

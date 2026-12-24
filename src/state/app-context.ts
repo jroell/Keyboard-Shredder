@@ -5,7 +5,7 @@ import type { Profile } from '../../shared/duel';
 import type { Song } from '../../shared/song';
 import type { TypingLesson } from '../../shared/typing';
 import type { Recording } from '../lib/recording';
-import type { RunSetup } from '../ui/GameScreen';
+import type { RunSetup } from '../game/run';
 
 /** The reply from /api/config. */
 export type Config = {

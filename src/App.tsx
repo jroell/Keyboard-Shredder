@@ -1,20 +1,21 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Song } from '../shared/song';
-import { DIFFICULTIES, difficultyNames, isDifficulty } from '../shared/difficulty';
+import { isDifficulty } from '../shared/difficulty';
 import { normalizeMods } from '../shared/modifiers';
-import { isTourSongCleared, TOUR_TRACKS } from '../shared/tour';
-import { TYPING_LESSONS, type TypingLesson } from '../shared/typing';
+import type { TypingLesson } from '../shared/typing';
 import { call, fetchSongs } from './lib/api';
 import { loadRecording } from './lib/recording';
 import { stopPreview } from './lib/preview';
 import { useMenuMusic } from './lib/use-menu-music';
 import { sfx } from './game/sfx';
+import { nextStep } from './game/next-step';
+import type { RunResult, RunSetup } from './game/run';
 import { startMenuPad } from './game/gamepad';
 import { AppContext, type Route } from './state/app-context';
 import { launchParams } from './state/launch-params';
-import { saveStore, setStore, settingsStore, tourStore, useCell } from './state/store';
+import { saveStore, settingsStore, tourStore, useCell } from './state/store';
 import { useAccount } from './state/use-account';
-import GameScreen, { weakestSection, type RunResult, type RunSetup } from './ui/GameScreen';
+import GameScreen from './ui/GameScreen';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
 import ScreenBoundary from './ui/ScreenBoundary';
@@ -37,19 +38,6 @@ const Online = lazy(screens.online);
 const Locker = lazy(screens.locker);
 const SettingsScreen = lazy(screens.settings);
 const CreateTrack = lazy(screens.create);
-
-/** A song counts as cleared in this run when 60% of its notes were hit, with stray presses counted against it. */
-export function songCleared(summary: {
-  perfects: number;
-  greats: number;
-  goods: number;
-  totalNotes: number;
-  wrongKeys: number;
-}) {
-  return (
-    (summary.perfects + summary.greats + summary.goods) / Math.max(1, summary.totalNotes + summary.wrongKeys) >= 0.6
-  );
-}
 
 type Challenge = { songId: string; setup: RunSetup };
 function readChallenge(): Challenge | null {
@@ -215,113 +203,21 @@ export default function App() {
     setError,
   };
 
-  const recorded = useRef<RunResult>(null);
   const next = useCallback(
     (result: RunResult) => {
       if (route.name !== 'play') return undefined;
       const { setup, recording, back } = route;
-      if (setup.practice) return undefined;
-      if (setup.set) {
-        const { set } = setup;
-        const score = set.score + result.summary.score;
-        const ratings = [...set.ratings, result.summary.rating];
-        const last = set.index + 1 >= set.ids.length || result.summary.failed;
-        if (result.summary.failed || !songCleared(result.summary))
-          return {
-            label: 'Restart the set',
-            run: () =>
-              void launch(
-                set.ids[0],
-                { ...setup, set: { ...set, index: 0, score: 0, ratings: [], scores: [], weak: [] } },
-                back,
-              ),
-          };
-        if (!last)
-          return {
-            label: `Next song: ${songs.find(song => song.id === set.ids[set.index + 1])?.title ?? 'next'}`,
-            run: () =>
-              void launch(
-                set.ids[set.index + 1],
-                {
-                  ...setup,
-                  set: {
-                    ...set,
-                    index: set.index + 1,
-                    score,
-                    ratings,
-                    scores: [...(set.scores ?? []), result.summary.score],
-                    weak: [...(set.weak ?? []), weakestSection(result, recording.chart.durationMs)],
-                  },
-                },
-                back,
-              ),
-          };
-        if (!result.summary.failed && recorded.current !== result) {
-          recorded.current = result;
-          const rating = ratings.reduce((total, value) => total + value, 0) / ratings.length;
-          const key = `${set.name}:${setup.difficulty}`;
-          const previous = setStore.get()[key];
-          const platinum = ratings.every(value => value >= 85) || !!previous?.platinum;
-          if (!previous || score > previous.score || rating > previous.rating || platinum !== !!previous.platinum) {
-            setStore.set(all => ({
-              ...all,
-              [key]: {
-                score: Math.max(score, previous?.score ?? 0),
-                rating: Math.max(rating, previous?.rating ?? 0),
-                ...(platinum ? { platinum } : {}),
-              },
-            }));
-          }
-        }
-        return {
-          label: 'Play the set again',
-          run: () =>
-            void launch(
-              set.ids[0],
-              { ...setup, set: { ...set, index: 0, score: 0, ratings: [], scores: [], weak: [] } },
-              back,
-            ),
-        };
-      }
-      if (setup.tutorial) return { label: 'Pick a song', run: () => go({ name: 'songs' }) };
-      if (result.summary.failed && !setup.typing && !setup.party && !setup.daily && !setup.challenge) {
-        const easier = DIFFICULTIES[DIFFICULTIES.indexOf(setup.difficulty) - 1];
-        return easier
-          ? {
-              label: `Try ${difficultyNames[easier]}`,
-              run: () =>
-                void launch(
-                  recording.song.id,
-                  { ...setup, difficulty: easier, mods: setup.mods.filter(id => id !== 'sudden') },
-                  back,
-                ),
-            }
-          : undefined;
-      }
-      if (setup.tour) {
-        const progress = tourStore.get();
-        const index = TOUR_TRACKS.findIndex(track => track.id === recording.song.id);
-        const following = TOUR_TRACKS[index + 1];
-        if (following && isTourSongCleared(recording.song.id, progress)) {
-          return { label: `Next: ${following.title}`, run: () => void launch(following.id, setup, back) };
-        }
-        return undefined;
-      }
-      if (setup.typing?.lesson) {
-        const following = result.outcome.lesson?.passed
-          ? TYPING_LESSONS[TYPING_LESSONS.findIndex(lesson => lesson.id === setup.typing!.lesson!.id) + 1]
-          : undefined;
-        return following
-          ? { label: `Next: ${following.title}`, run: () => void startLesson(following, back) }
-          : undefined;
-      }
-      if (setup.mode === 'quickplay' && !result.summary.failed) {
-        const index = songs.findIndex(song => song.id === recording.song.id);
-        const following = songs[(index + 1) % songs.length];
-        if (following && following.id !== recording.song.id)
-          return { label: `Next: ${following.title}`, run: () => void launch(following.id, setup, back) };
-      }
-      return undefined;
+      const step = nextStep(result, setup, songs, tourStore.get(), recording.chart.durationMs);
+      if (!step) return undefined;
+      const { action, label } = step;
+      return {
+        label,
+        run: () => {
+          if (action.type === 'songs') go({ name: 'songs' });
+          else if (action.type === 'lesson') void startLesson(action.lesson, back);
+          else void launch(action.songId, action.setup, back);
+        },
+      };
     },
     [route, songs, go, launch, startLesson],
   );
