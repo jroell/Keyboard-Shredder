@@ -2,7 +2,11 @@ import { hitWindows } from './difficulty';
 import type { Difficulty, SongEvent } from './song';
 
 export const MODS = {
-  slow: { name: 'Slow-mo', blurb: 'The song plays at three-quarter speed for practice. Scores are not ranked.', bonus: -0.5 },
+  slow: {
+    name: 'Slow-mo',
+    blurb: 'The song plays at three-quarter speed for practice. Scores are not ranked.',
+    bonus: -0.5,
+  },
   hyperspeed: { name: 'Hyperspeed', blurb: 'Notes fly down the neck almost twice as fast.', bonus: 0.1 },
   mirror: { name: 'Mirror', blurb: 'The chart flips left to right.', bonus: 0 },
   hidden: { name: 'Fade out', blurb: 'Notes vanish before they reach the strike line.', bonus: 0.15 },
@@ -27,7 +31,10 @@ export function windowFor(difficulty: Difficulty, mods: readonly ModId[] = []) {
 
 export function applyMods(events: SongEvent[], mods: readonly ModId[], laneCount = 5): SongEvent[] {
   if (!mods.includes('mirror')) return events;
-  return events.map(event => ({ ...event, lanes: event.lanes.map(lane => laneCount - 1 - lane).sort((a, b) => a - b) }));
+  return events.map(event => ({
+    ...event,
+    lanes: event.lanes.map(lane => laneCount - 1 - lane).sort((a, b) => a - b),
+  }));
 }
 
 /** Playback speed for a set of modifiers. */

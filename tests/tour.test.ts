@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  isTourSongUnlocked, normalizeTourProgress, recordTourResult, TOUR_TRACKS, TOUR_VENUES, tourStart, type TourProgress,
+  isTourSongUnlocked,
+  normalizeTourProgress,
+  recordTourResult,
+  TOUR_TRACKS,
+  TOUR_VENUES,
+  tourStart,
+  type TourProgress,
 } from '../shared/tour';
 import { catalogTracks } from '../backend/catalog-data';
 
@@ -46,8 +52,10 @@ test('Clearing every song in order opens the next venue and completes the tour a
 
 test('Restoring account progress drops impossible clears and keeps the best valid attempt', () => {
   const [first, second, third] = TOUR_TRACKS;
-  assert.deepEqual(normalizeTourProgress({ [first.id]: 80, [second.id]: 55, [third.id]: 99, elsewhere: 100 }),
-    { [first.id]: 80, [second.id]: 55 });
+  assert.deepEqual(normalizeTourProgress({ [first.id]: 80, [second.id]: 55, [third.id]: 99, elsewhere: 100 }), {
+    [first.id]: 80,
+    [second.id]: 55,
+  });
   assert.deepEqual(normalizeTourProgress({ [first.id]: Infinity }), {});
   assert.deepEqual(recordTourResult({}, first.id, 101), {});
 });

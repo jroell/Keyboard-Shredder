@@ -1,6 +1,13 @@
 import { applyRun, normalizeSave, type RunOutcome, type RunSummary } from '../../shared/progression';
 import { isTourSongCleared, recordTourResult, TOUR_TRACKS } from '../../shared/tour';
-import { lessonStatus, mergeKeyStats, typingStars, TYPING_LESSONS, type KeyStats, type TypingLesson } from '../../shared/typing';
+import {
+  lessonStatus,
+  mergeKeyStats,
+  typingStars,
+  TYPING_LESSONS,
+  type KeyStats,
+  type TypingLesson,
+} from '../../shared/typing';
 import { keyStatsStore, lessonStore, saveStore, tourStore, wpmStore } from './store';
 
 export type RunExtras = {
@@ -48,26 +55,48 @@ export function completeRun(summary: RunSummary, extras: RunExtras = {}): Outcom
     const previous = before[item.id];
     const wasPassed = lessonStatus(item.id, before) === 'passed';
     const stars = summary.failed ? 0 : typingStars(typingAccuracy, summary.wpm ?? 0, item);
-    lessonStore.set({ ...before, [item.id]: {
-      bestAccuracy: Math.max(previous?.bestAccuracy ?? 0, summary.failed ? 0 : typingAccuracy),
-      bestWpm: Math.max(previous?.bestWpm ?? 0, summary.wpm ?? 0),
-      stars: Math.max(previous?.stars ?? 0, stars),
-      plays: (previous?.plays ?? 0) + 1,
-    } });
+    lessonStore.set({
+      ...before,
+      [item.id]: {
+        bestAccuracy: Math.max(previous?.bestAccuracy ?? 0, summary.failed ? 0 : typingAccuracy),
+        bestWpm: Math.max(previous?.bestWpm ?? 0, summary.wpm ?? 0),
+        stars: Math.max(previous?.stars ?? 0, stars),
+        plays: (previous?.plays ?? 0) + 1,
+      },
+    });
     const passed = lessonStatus(item.id, lessonStore.get()) === 'passed';
     const index = TYPING_LESSONS.findIndex(candidate => candidate.id === item.id);
-    lesson = { passed: stars > 0, stars, next: passed ? TYPING_LESSONS[index + 1] : undefined, firstPass: passed && !wasPassed };
+    lesson = {
+      passed: stars > 0,
+      stars,
+      next: passed ? TYPING_LESSONS[index + 1] : undefined,
+      firstPass: passed && !wasPassed,
+    };
   }
   if (extras.keyStats) keyStatsStore.set(previous => mergeKeyStats(previous, extras.keyStats!));
   if (summary.wpm && summary.mode === 'typing' && !summary.failed) {
-    wpmStore.set(previous => [...previous, {
-      at: now.getTime(), wpm: summary.wpm!, accuracy: extras.typingAccuracy ?? summary.rating, lesson: extras.lesson?.title ?? 'Free typing',
-    }].slice(-80));
+    wpmStore.set(previous =>
+      [
+        ...previous,
+        {
+          at: now.getTime(),
+          wpm: summary.wpm!,
+          accuracy: extras.typingAccuracy ?? summary.rating,
+          lesson: extras.lesson?.title ?? 'Free typing',
+        },
+      ].slice(-80),
+    );
   }
   // A run that earned no stars is not a clear: it earns its notes but no clear bonus and sets no record.
-  const judged = summary.stars === 0 && !summary.failed && ['quickplay', 'tour', 'daily', 'challenge'].includes(summary.mode) ? { ...summary, failed: true } : summary;
+  const judged =
+    summary.stars === 0 && !summary.failed && ['quickplay', 'tour', 'daily', 'challenge'].includes(summary.mode)
+      ? { ...summary, failed: true }
+      : summary;
   const outcome = applyRun(saveStore.get(), judged, now.getTime(), {
-    dateKey: localDateKey(now), hour: now.getHours(), tourCleared: tourClearedCount(), lessonsPassed: lessonsPassedCount(),
+    dateKey: localDateKey(now),
+    hour: now.getHours(),
+    tourCleared: tourClearedCount(),
+    lessonsPassed: lessonsPassedCount(),
     dailyKey: extras.daily,
   });
   saveStore.set(outcome.save);
@@ -84,8 +113,15 @@ export function creditPlayer(id: string, summary: RunSummary): { xp: number; lev
     const raw = JSON.parse(localStorage.getItem(key) ?? 'null');
     if (!raw) return null;
     const now = new Date();
-    const outcome = applyRun(normalizeSave(raw), summary, now.getTime(), { dateKey: localDateKey(now), hour: now.getHours(), tourCleared: 0, lessonsPassed: 0 });
+    const outcome = applyRun(normalizeSave(raw), summary, now.getTime(), {
+      dateKey: localDateKey(now),
+      hour: now.getHours(),
+      tourCleared: 0,
+      lessonsPassed: 0,
+    });
     localStorage.setItem(key, JSON.stringify(outcome.save));
     return { xp: outcome.xp.total, level: outcome.levelAfter, leveled: outcome.levelAfter > outcome.levelBefore };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }

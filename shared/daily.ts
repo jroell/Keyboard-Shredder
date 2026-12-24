@@ -17,7 +17,16 @@ export function dailyKey(now = new Date()) {
   return now.toISOString().slice(0, 10);
 }
 
-const MOD_SETS: ModId[][] = [[], ['mirror'], ['hyperspeed'], ['hidden'], ['precision'], ['mirror', 'hyperspeed'], ['hidden', 'mirror'], []];
+const MOD_SETS: ModId[][] = [
+  [],
+  ['mirror'],
+  ['hyperspeed'],
+  ['hidden'],
+  ['precision'],
+  ['mirror', 'hyperspeed'],
+  ['hidden', 'mirror'],
+  [],
+];
 const LEVELS: Difficulty[] = ['medium', 'easy', 'medium', 'hard', 'medium', 'easy', 'hard'];
 
 /** The same song, difficulty and modifiers for everyone on a given UTC day. */

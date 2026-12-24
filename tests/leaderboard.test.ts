@@ -11,9 +11,14 @@ import type { Chart } from '../shared/song';
 const chart = JSON.parse(readFileSync('catalog/river-amp/chart.json', 'utf8')) as Chart;
 const notes = notesFor(chart, 'easy');
 type Input = [lane: number, down: 0 | 1, timeMs: number];
-const inputs = notes.flatMap<Input>(note => note.lanes.flatMap<Input>(lane => [
-  [lane, 1, note.timeMs], [lane, 0, note.timeMs + 20],
-])).sort((a, b) => a[2] - b[2]);
+const inputs = notes
+  .flatMap<Input>(note =>
+    note.lanes.flatMap<Input>(lane => [
+      [lane, 1, note.timeMs],
+      [lane, 0, note.timeMs + 20],
+    ]),
+  )
+  .sort((a, b) => a[2] - b[2]);
 const run = { difficulty: 'easy', mods: [], inputs, boosts: [] };
 
 test('Replaying the easy River Amp chart gives the same score as live scoring', () => {
@@ -52,7 +57,11 @@ test('Sudden death rejects a run that misses a note', () => {
 
 test('Mirror scores a full combo when the player presses the mirrored lanes', () => {
   const mods = ['mirror'];
-  const mirrored = replayRun(chart, { ...run, mods, inputs: inputs.map(([lane, down, time]) => [4 - lane, down, time]) });
+  const mirrored = replayRun(chart, {
+    ...run,
+    mods,
+    inputs: inputs.map(([lane, down, time]) => [4 - lane, down, time]),
+  });
   const original = replayRun(chart, { ...run, mods });
   assert.ok(mirrored.ok);
   assert.equal(mirrored.fullCombo, true);
@@ -81,16 +90,23 @@ test('The leaderboard retains personal bests and ranks ties by when players reac
 
   try {
     const leaderboard = createLeaderboard();
-    assert.deepEqual(leaderboard.submit(board, 'first', 'First', { ...result, score: 50 }),
-      { rank: 1, best: true, previous: null });
-    assert.deepEqual(leaderboard.submit(board, 'second', 'Second', result),
-      { rank: 1, best: true, previous: null });
-    assert.deepEqual(leaderboard.submit(board, 'first', 'First', result),
-      { rank: 2, best: true, previous: 50 });
-    assert.deepEqual(leaderboard.submit(board, 'second', 'Renamed', { ...result, rating: 99 }),
-      { rank: 1, best: false, previous: 100 });
-    assert.deepEqual(leaderboard.submit(board, 'first', 'First', { ...result, score: 25 }),
-      { rank: 2, best: false, previous: 100 });
+    assert.deepEqual(leaderboard.submit(board, 'first', 'First', { ...result, score: 50 }), {
+      rank: 1,
+      best: true,
+      previous: null,
+    });
+    assert.deepEqual(leaderboard.submit(board, 'second', 'Second', result), { rank: 1, best: true, previous: null });
+    assert.deepEqual(leaderboard.submit(board, 'first', 'First', result), { rank: 2, best: true, previous: 50 });
+    assert.deepEqual(leaderboard.submit(board, 'second', 'Renamed', { ...result, rating: 99 }), {
+      rank: 1,
+      best: false,
+      previous: 100,
+    });
+    assert.deepEqual(leaderboard.submit(board, 'first', 'First', { ...result, score: 25 }), {
+      rank: 2,
+      best: false,
+      previous: 100,
+    });
 
     const restarted = createLeaderboard();
     assert.deepEqual(restarted.top(board, 'first'), {
@@ -127,7 +143,10 @@ test('A venue board ranks players by the sum of their best scores and leaves out
     assert.deepEqual(leaderboard.combined(boards, 'ann'), {
       total: 2,
       you: { rank: 2, score: 400 },
-      entries: [{ rank: 1, name: 'Bo', score: 500, you: false }, { rank: 2, name: 'Ann', score: 400, you: true }],
+      entries: [
+        { rank: 1, name: 'Bo', score: 500, you: false },
+        { rank: 2, name: 'Ann', score: 400, you: true },
+      ],
     });
     assert.deepEqual(leaderboard.combined(boards, 'cy').you, null);
     assert.deepEqual(leaderboard.combined([], 'ann'), { entries: [], you: null, total: 0 });

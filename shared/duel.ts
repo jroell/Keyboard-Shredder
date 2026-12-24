@@ -18,14 +18,32 @@ export const badgeNames = {
 };
 export type Badge = keyof typeof badgeNames;
 export type Profile = {
-  name: string; avatar: typeof avatars[number]; palette: keyof typeof palettes;
-  speed: number; badge: Badge | null; badges: Badge[]; played: number; wins: number;
+  name: string;
+  avatar: (typeof avatars)[number];
+  palette: keyof typeof palettes;
+  speed: number;
+  badge: Badge | null;
+  badges: Badge[];
+  played: number;
+  wins: number;
 };
 type DuelPlayer = {
-  slot: number; profile: Profile; connected: boolean; ready: boolean; score: number;
+  slot: number;
+  profile: Profile;
+  connected: boolean;
+  ready: boolean;
+  score: number;
   /** The chart this player chose. Players in one room may differ. */
-  difficulty: Difficulty; rating: number;
-  combo: number; ampCharge: number; boostEndMs: number | null; frets: number[]; strike: { lanes: number[]; missed: boolean } | null; accuracy: number; hits: number; bestCombo: number;
+  difficulty: Difficulty;
+  rating: number;
+  combo: number;
+  ampCharge: number;
+  boostEndMs: number | null;
+  frets: number[];
+  strike: { lanes: number[]; missed: boolean } | null;
+  accuracy: number;
+  hits: number;
+  bestCombo: number;
 };
 export type DuelMode = 'duel' | 'coop';
 export type CoopStage = {
@@ -36,9 +54,18 @@ export type CoopStage = {
   nextSongId: string | null;
 };
 export type Duel = {
-  mode: DuelMode; round: string; coop?: CoopStage;
-  id: string; song: Song; difficulty: Difficulty; phase: 'lobby' | 'playing' | 'finished' | 'canceled';
-  players: DuelPlayer[]; host: number; startAt: number | null; winner: number | null; reason?: string;
+  mode: DuelMode;
+  round: string;
+  coop?: CoopStage;
+  id: string;
+  song: Song;
+  difficulty: Difficulty;
+  phase: 'lobby' | 'playing' | 'finished' | 'canceled';
+  players: DuelPlayer[];
+  host: number;
+  startAt: number | null;
+  winner: number | null;
+  reason?: string;
   /** The slot of the player who asked for another round, while the lobby waits for both to ready up. */
   rematchBy?: number;
   /** The slot of the player who picked a different song for this round. */

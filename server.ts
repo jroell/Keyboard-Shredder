@@ -37,8 +37,11 @@ async function authenticate(token: string) {
   if (/^guest-[a-f0-9]{32}$/.test(token)) return 'guest:' + token.slice(6);
   if (localTest && /^test-[a-z0-9]{1,40}$/.test(token)) return token;
   if (admin && token) {
-    try { return (await admin.verifyIdToken(token)).uid; }
-    catch { return undefined; }
+    try {
+      return (await admin.verifyIdToken(token)).uid;
+    } catch {
+      return undefined;
+    }
   }
   return undefined;
 }
@@ -73,7 +76,13 @@ function scoreBoard(songId: string, difficulty: Difficulty, mods: ModId[]) {
 app.disable('x-powered-by');
 app.get('/healthz', (_request, response) => response.sendStatus(200));
 app.get('/api/config', (_request, response) => {
-  response.json({ firebase, localTest, guest: true, ...(authEmulator ? { authEmulator: 'http://' + authEmulator } : {}), musicEnabled: !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1' });
+  response.json({
+    firebase,
+    localTest,
+    guest: true,
+    ...(authEmulator ? { authEmulator: 'http://' + authEmulator } : {}),
+    musicEnabled: !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1',
+  });
 });
 
 app.use('/api', async (request, response, next) => {
@@ -87,47 +96,60 @@ app.use('/api', async (request, response, next) => {
   response.locals.uid = uid;
   next();
 });
-app.post('/api/scores', (_request, response, next) => {
-  if (!allowScore(response.locals.uid)) {
-    response.status(429).json({ error: 'Too many score submissions. Try again in a few minutes.' });
-    return;
-  }
-  next();
-}, express.json({ limit: '400kb' }), async (request, response) => {
-  const uid = response.locals.uid;
-  const input = request.body ?? {};
-  const { songId, difficulty, daily } = input;
-  const assets = typeof songId === 'string' ? store.assets(uid, songId) : undefined;
-  if (assets?.song.model !== 'starter-setlist') {
-    return response.status(400).json({ error: 'Only setlist songs have leaderboards.' });
-  }
-  if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
-  const chart = JSON.parse(await assets.chart()) as Chart;
-  const result = replayRun(chart, input);
-  if (result.ok === false) return response.status(400).json({ error: result.error });
-  const mods = normalizeMods(input.mods);
-  if (!isRanked(mods)) return response.status(400).json({ error: 'Slow-mo runs are not ranked.' });
-  if (typeof daily === 'string') {
-    const now = Date.now();
-    const dayMs = 24 * 60 * 60 * 1000;
-    const allowedDates = [-dayMs, 0, dayMs].map(offset => dailyKey(new Date(now + offset)));
-    if (!allowedDates.includes(daily)) return response.status(400).json({ error: 'Choose a current daily challenge.' });
-    const challenge = dailyChallenge(daily, catalogIds);
-    const dailyMods = normalizeMods(challenge.mods);
-    if (songId !== challenge.songId || difficulty !== challenge.difficulty ||
-        mods.length !== dailyMods.length || mods.some((mod, i) => mod !== dailyMods[i])) {
-      return response.status(400).json({ error: 'This run does not match the daily challenge.' });
+app.post(
+  '/api/scores',
+  (_request, response, next) => {
+    if (!allowScore(response.locals.uid)) {
+      response.status(429).json({ error: 'Too many score submissions. Try again in a few minutes.' });
+      return;
     }
-  }
-  const { name } = profiles.get(uid);
-  const placement = leaderboard.submit(scoreBoard(songId, difficulty, mods), uid, name, result);
-  const dailyPlacement = typeof daily === 'string' ? leaderboard.submit('daily:' + daily, uid, name, result) : null;
-  const { score, rating, stars } = result;
-  return response.json({
-    score, rating, stars, ...placement,
-    ...(dailyPlacement ? { daily: { rank: dailyPlacement.rank, best: dailyPlacement.best } } : {}),
-  });
-});
+    next();
+  },
+  express.json({ limit: '400kb' }),
+  async (request, response) => {
+    const uid = response.locals.uid;
+    const input = request.body ?? {};
+    const { songId, difficulty, daily } = input;
+    const assets = typeof songId === 'string' ? store.assets(uid, songId) : undefined;
+    if (assets?.song.model !== 'starter-setlist') {
+      return response.status(400).json({ error: 'Only setlist songs have leaderboards.' });
+    }
+    if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
+    const chart = JSON.parse(await assets.chart()) as Chart;
+    const result = replayRun(chart, input);
+    if (result.ok === false) return response.status(400).json({ error: result.error });
+    const mods = normalizeMods(input.mods);
+    if (!isRanked(mods)) return response.status(400).json({ error: 'Slow-mo runs are not ranked.' });
+    if (typeof daily === 'string') {
+      const now = Date.now();
+      const dayMs = 24 * 60 * 60 * 1000;
+      const allowedDates = [-dayMs, 0, dayMs].map(offset => dailyKey(new Date(now + offset)));
+      if (!allowedDates.includes(daily))
+        return response.status(400).json({ error: 'Choose a current daily challenge.' });
+      const challenge = dailyChallenge(daily, catalogIds);
+      const dailyMods = normalizeMods(challenge.mods);
+      if (
+        songId !== challenge.songId ||
+        difficulty !== challenge.difficulty ||
+        mods.length !== dailyMods.length ||
+        mods.some((mod, i) => mod !== dailyMods[i])
+      ) {
+        return response.status(400).json({ error: 'This run does not match the daily challenge.' });
+      }
+    }
+    const { name } = profiles.get(uid);
+    const placement = leaderboard.submit(scoreBoard(songId, difficulty, mods), uid, name, result);
+    const dailyPlacement = typeof daily === 'string' ? leaderboard.submit('daily:' + daily, uid, name, result) : null;
+    const { score, rating, stars } = result;
+    return response.json({
+      score,
+      rating,
+      stars,
+      ...placement,
+      ...(dailyPlacement ? { daily: { rank: dailyPlacement.rank, best: dailyPlacement.best } } : {}),
+    });
+  },
+);
 app.get('/api/scores/:songId/:difficulty', (request, response) => {
   const { songId, difficulty } = request.params;
   if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
@@ -145,7 +167,12 @@ app.get('/api/venues/:venueId/:difficulty', (request, response) => {
   const venue = TOUR_VENUES.find(item => item.id === venueId);
   if (!venue) return response.status(404).json({ error: 'Venue not found.' });
   if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
-  return response.json(leaderboard.combined(venue.tracks.map(track => scoreBoard(track.id, difficulty, [])), response.locals.uid));
+  return response.json(
+    leaderboard.combined(
+      venue.tracks.map(track => scoreBoard(track.id, difficulty, [])),
+      response.locals.uid,
+    ),
+  );
 });
 app.get('/api/daily', (_request, response) => {
   const uid = response.locals.uid;
@@ -153,7 +180,10 @@ app.get('/api/daily', (_request, response) => {
   const song = store.assets(uid, challenge.songId)?.song;
   if (!song) return response.status(404).json({ error: 'The daily track is unavailable.' });
   return response.json({
-    ...challenge, title: song.title, genre: song.genre, ...leaderboard.top('daily:' + challenge.dateKey, uid),
+    ...challenge,
+    title: song.title,
+    genre: song.genre,
+    ...leaderboard.top('daily:' + challenge.dateKey, uid),
   });
 });
 app.use(express.json({ limit: '8kb' }));
@@ -177,19 +207,31 @@ app.get('/api/duels/:id/audio{/:stem}', (request, response) => {
   const assets = duels.assets(request.params.id, response.locals.uid);
   const { stem } = request.params;
   const path = stem === 'lead' || stem === 'backing' ? assets?.stems?.[stem] : stem ? undefined : assets?.audio;
-  return path ? response.sendFile(path, sendOptions) : response.status(404).json({ error: 'Join this duel to access the track.' });
+  return path
+    ? response.sendFile(path, sendOptions)
+    : response.status(404).json({ error: 'Join this duel to access the track.' });
 });
 app.post('/api/generations', (request, response) => {
   if (response.locals.uid.startsWith('guest:')) {
     return response.status(403).json({ error: 'Sign in to create your own tracks.' });
   }
   const { prompt, durationSeconds, key } = request.body ?? {};
-  if (typeof prompt !== 'string' || !prompt.trim() || prompt.length > 500 ||
-      ![30, 90].includes(durationSeconds) || typeof key !== 'string' || !/^[\w-]{12,100}$/.test(key)) {
-    return response.status(400).json({ error: 'Enter a music description of 1 to 500 characters and select a track length.' });
+  if (
+    typeof prompt !== 'string' ||
+    !prompt.trim() ||
+    prompt.length > 500 ||
+    ![30, 90].includes(durationSeconds) ||
+    typeof key !== 'string' ||
+    !/^[\w-]{12,100}$/.test(key)
+  ) {
+    return response
+      .status(400)
+      .json({ error: 'Enter a music description of 1 to 500 characters and select a track length.' });
   }
   const job = store.enqueue(response.locals.uid, prompt.trim(), durationSeconds, key);
-  return job ? response.status(202).json(job) : response.status(409).json({ error: 'This request key was already used for a different song.' });
+  return job
+    ? response.status(202).json(job)
+    : response.status(409).json({ error: 'This request key was already used for a different song.' });
 });
 app.get('/api/generations/:id', (request, response) => {
   const job = store.job(response.locals.uid, request.params.id);
@@ -200,7 +242,9 @@ app.post('/api/generations/:id/retry', (request, response) => {
     return response.status(403).json({ error: 'Sign in to create your own tracks.' });
   }
   const job = store.retry(response.locals.uid, request.params.id);
-  return job ? response.status(202).json(job) : response.status(409).json({ error: 'No saved recording is available for analysis.' });
+  return job
+    ? response.status(202).json(job)
+    : response.status(409).json({ error: 'No saved recording is available for analysis.' });
 });
 app.get('/api/songs', (_request, response) => response.json(store.library(response.locals.uid)));
 app.get('/api/songs/:id', async (request, response) => {

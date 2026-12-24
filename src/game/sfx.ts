@@ -1,10 +1,41 @@
 export type SfxName =
-  | 'ui-move' | 'ui-select' | 'ui-back' | 'ui-error' | 'ui-toggle'
-  | 'hit-perfect' | 'hit-great' | 'hit-good' | 'miss' | 'wrong' | 'combo-break'
-  | 'combo-milestone' | 'mult-up' | 'boost-ready' | 'boost-on' | 'boost-off' | 'sustain-end'
-  | 'count-tick' | 'count-go' | 'star' | 'star-gold' | 'score-tick' | 'grade-stamp' | 'new-record'
-  | 'level-up' | 'unlock' | 'achievement' | 'xp-tick' | 'crowd-cheer' | 'crowd-roar' | 'crowd-boo' | 'crowd-clap'
-  | 'fail' | 'word-complete' | 'whoosh' | 'attack' | 'riff';
+  | 'ui-move'
+  | 'ui-select'
+  | 'ui-back'
+  | 'ui-error'
+  | 'ui-toggle'
+  | 'hit-perfect'
+  | 'hit-great'
+  | 'hit-good'
+  | 'miss'
+  | 'wrong'
+  | 'combo-break'
+  | 'combo-milestone'
+  | 'mult-up'
+  | 'boost-ready'
+  | 'boost-on'
+  | 'boost-off'
+  | 'sustain-end'
+  | 'count-tick'
+  | 'count-go'
+  | 'star'
+  | 'star-gold'
+  | 'score-tick'
+  | 'grade-stamp'
+  | 'new-record'
+  | 'level-up'
+  | 'unlock'
+  | 'achievement'
+  | 'xp-tick'
+  | 'crowd-cheer'
+  | 'crowd-roar'
+  | 'crowd-boo'
+  | 'crowd-clap'
+  | 'fail'
+  | 'word-complete'
+  | 'whoosh'
+  | 'attack'
+  | 'riff';
 
 export type SfxOptions = {
   lane?: number;
@@ -134,7 +165,12 @@ class Voice {
   private live = 0;
   private done = false;
 
-  constructor(readonly ctx: AudioContext, private readonly bus: Bus, gain: number, pan: number) {
+  constructor(
+    readonly ctx: AudioContext,
+    private readonly bus: Bus,
+    gain: number,
+    pan: number,
+  ) {
     this.out = this.add(ctx.createGain());
     this.out.gain.value = gain;
     let tail: AudioNode = this.out;
@@ -420,7 +456,16 @@ function crowdSwell(v: Voice, p: Params, dur: number, peak: number, whoos: numbe
     const f0 = rand(520, 760) * p.k;
     const len = rand(0.28, 0.42);
     for (const cents of [-14, 11]) {
-      note(v, { type: 'sine', f: f0, to: f0 * rand(1.25, 1.6), t: start, dur: len, peak: 0.04, atk: 0.06, detune: cents });
+      note(v, {
+        type: 'sine',
+        f: f0,
+        to: f0 * rand(1.25, 1.6),
+        t: start,
+        dur: len,
+        peak: 0.04,
+        atk: 0.06,
+        detune: cents,
+      });
     }
   }
 }
@@ -463,7 +508,17 @@ const BUILDERS: Record<SfxName, Builder> = {
     sweep(lp.frequency, p.t, 500, 140, 0.16);
     lp.connect(v.out);
     note(v, { type: 'sawtooth', f: 90 * p.k, to: 70 * p.k, t: p.t, dur: 0.16, peak: 0.26, atk: 0.003, dest: lp });
-    note(v, { type: 'sawtooth', f: 90 * p.k, to: 70 * p.k, t: p.t, dur: 0.16, peak: 0.18, atk: 0.003, detune: 45, dest: lp });
+    note(v, {
+      type: 'sawtooth',
+      f: 90 * p.k,
+      to: 70 * p.k,
+      t: p.t,
+      dur: 0.16,
+      peak: 0.18,
+      atk: 0.003,
+      detune: 45,
+      dest: lp,
+    });
     burst(v, { t: p.t, dur: 0.03, peak: 0.08, type: 'bandpass', f: 1800, q: 1, atk: 0.001 });
   },
   wrong: (v, p) => {
@@ -507,7 +562,10 @@ const BUILDERS: Record<SfxName, Builder> = {
     lp.connect(v.out);
     const g = v.gain(FLOOR);
     g.connect(lp);
-    contour(g.gain, p.t, [[0.24, 0.17], [0.3, 0]]);
+    contour(g.gain, p.t, [
+      [0.24, 0.17],
+      [0.3, 0],
+    ]);
     const a = v.osc('sawtooth', 196 * p.k, p.t, p.t + 0.34);
     const b = v.osc('sawtooth', 196 * p.k, p.t, p.t + 0.34);
     b.detune.value = 22;
@@ -533,7 +591,10 @@ const BUILDERS: Record<SfxName, Builder> = {
       to: 6500,
       fdur: 0.5,
       q: 2,
-      contour: [[0.5, 0.2], [1.1, 0]],
+      contour: [
+        [0.5, 0.2],
+        [1.1, 0],
+      ],
     });
     const hit = p.t + 0.48;
     burst(v, { t: hit, dur: 0.15, peak: 0.2, type: 'lowpass', f: 1500, atk: 0.002 });
@@ -608,7 +669,8 @@ const BUILDERS: Record<SfxName, Builder> = {
       note(v, { type: 'sine', f: f * 2, t: p.t + i * 0.09, dur: 0.2, peak: 0.05 });
     });
     const hold = p.t + 0.36;
-    for (const m of chord) note(v, { type: 'triangle', f: midiHz(m) * p.k, t: hold, dur: 0.94, peak: 0.075, atk: 0.02 });
+    for (const m of chord)
+      note(v, { type: 'triangle', f: midiHz(m) * p.k, t: hold, dur: 0.94, peak: 0.075, atk: 0.02 });
     note(v, { type: 'sine', f: midiHz(48) * p.k, t: hold, dur: 0.9, peak: 0.12, atk: 0.02 });
     bell(v, midiHz(96) * p.k, hold, 0.9, 0.07);
     shimmer(v, midiHz(84) * p.k, hold, 0.94, 0.05);
@@ -645,7 +707,11 @@ const BUILDERS: Record<SfxName, Builder> = {
       f: 320,
       q: 1.1,
       kind: 'pink',
-      contour: [[0.4, 0.24], [1.0, 0.24], [1.5, 0]],
+      contour: [
+        [0.4, 0.24],
+        [1.0, 0.24],
+        [1.5, 0],
+      ],
     });
     const lp = v.filter('lowpass', 700, 0.8);
     lp.connect(v.out);
@@ -716,7 +782,10 @@ const BUILDERS: Record<SfxName, Builder> = {
       f: 400 * p.k,
       to: 3500 * p.k,
       q: 1.4,
-      contour: [[0.14, 0.2], [0.35, 0]],
+      contour: [
+        [0.14, 0.2],
+        [0.35, 0],
+      ],
     });
     burst(v, {
       t: p.t,
@@ -724,7 +793,10 @@ const BUILDERS: Record<SfxName, Builder> = {
       peak: 0.06,
       type: 'highpass',
       f: 2500,
-      contour: [[0.12, 0.06], [0.3, 0]],
+      contour: [
+        [0.12, 0.06],
+        [0.3, 0],
+      ],
     });
   },
   attack: (v, p) => {
@@ -785,10 +857,31 @@ function smooth(param: AudioParam, target: number, now: number, constant = 0.1):
 
 /** Loudness trims measured from offline renders, so quiet ticks stay audible over the music. */
 const TRIM: Partial<Record<SfxName, number>> = {
-  'ui-move': 3.2, 'ui-toggle': 3, 'ui-select': 1.7, 'ui-back': 1.7, 'ui-error': 2,
-  'hit-perfect': 2.6, 'hit-great': 2.6, 'hit-good': 2.6, miss: 1.4, wrong: 1.6, 'combo-break': 2.2,
-  'mult-up': 3.2, 'sustain-end': 2, 'count-tick': 3.6, 'count-go': 3, 'score-tick': 3.2, 'xp-tick': 3.2,
-  star: 1.7, 'grade-stamp': 2.2, 'crowd-clap': 2.6, 'crowd-cheer': 1.6, 'crowd-boo': 1.9, attack: 2.2, whoosh: 1.4, fail: 1.3,
+  'ui-move': 3.2,
+  'ui-toggle': 3,
+  'ui-select': 1.7,
+  'ui-back': 1.7,
+  'ui-error': 2,
+  'hit-perfect': 2.6,
+  'hit-great': 2.6,
+  'hit-good': 2.6,
+  miss: 1.4,
+  wrong: 1.6,
+  'combo-break': 2.2,
+  'mult-up': 3.2,
+  'sustain-end': 2,
+  'count-tick': 3.6,
+  'count-go': 3,
+  'score-tick': 3.2,
+  'xp-tick': 3.2,
+  star: 1.7,
+  'grade-stamp': 2.2,
+  'crowd-clap': 2.6,
+  'crowd-cheer': 1.6,
+  'crowd-boo': 1.9,
+  attack: 2.2,
+  whoosh: 1.4,
+  fail: 1.3,
 };
 
 export class Sfx {

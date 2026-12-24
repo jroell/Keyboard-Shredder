@@ -17,7 +17,11 @@ if (!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1') {
 }
 
 const exec = promisify(execFile);
-const exists = (path: string) => access(path).then(() => true, () => false);
+const exists = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
 const selected = new Set(process.argv.slice(2));
 const jobs = catalogTracks.filter(([id]) => selected.size === 0 || selected.has(id));
 let cursor = 0;
@@ -29,11 +33,11 @@ async function work() {
     const chart = join(dir, 'chart.json');
     const stem = join(dir, 'guitar.audio');
     const audio = join(dir, 'master.mp3');
-    if (await exists(chart) && await exists(audio)) continue;
+    if ((await exists(chart)) && (await exists(audio))) continue;
     const seconds = long?.seconds ?? 30;
     try {
       await mkdir(dir, { recursive: true });
-      if (!await exists(audio)) {
+      if (!(await exists(audio))) {
         if (long?.credit) {
           const response = await fetch(long.credit.download, { signal: AbortSignal.timeout(60_000) });
           if (!response.ok) throw new Error(`Artist download returned HTTP ${response.status}.`);
@@ -44,9 +48,29 @@ async function work() {
             const rendered = join(dir, 'excerpt.mp3.partial');
             await atomicWrite(source, file);
             try {
-              await exec('ffmpeg', ['-nostdin', '-v', 'error', '-y', '-i', source, '-t', String(seconds),
-                '-af', `afade=t=out:st=${seconds - 3}:d=3`, '-codec:a', 'libmp3lame', '-q:a', '2', '-f', 'mp3', rendered],
-              { timeout: 60_000 });
+              await exec(
+                'ffmpeg',
+                [
+                  '-nostdin',
+                  '-v',
+                  'error',
+                  '-y',
+                  '-i',
+                  source,
+                  '-t',
+                  String(seconds),
+                  '-af',
+                  `afade=t=out:st=${seconds - 3}:d=3`,
+                  '-codec:a',
+                  'libmp3lame',
+                  '-q:a',
+                  '2',
+                  '-f',
+                  'mp3',
+                  rendered,
+                ],
+                { timeout: 60_000 },
+              );
               await rename(rendered, audio);
             } finally {
               await rm(source, { force: true });
@@ -55,7 +79,7 @@ async function work() {
           } else await atomicWrite(audio, file);
         } else await compose(dir, prompt, seconds);
       }
-      if (!await exists(stem)) await separate(dir, seconds);
+      if (!(await exists(stem))) await separate(dir, seconds);
       const analysis = await analyze(dir);
       const playable = buildChart(analysis);
       const toleranceMs = long && !long.credit ? 10_000 : 4_000;

@@ -8,7 +8,10 @@ class FakeParam {
   events: ParamEvent[] = [];
   cancels: number[] = [];
 
-  constructor(public value: number, private readonly violations: string[]) {}
+  constructor(
+    public value: number,
+    private readonly violations: string[],
+  ) {}
 
   private record(kind: ParamEvent['kind'], value: number, time: number, constant?: number): this {
     if (!Number.isFinite(value) || !Number.isFinite(time)) {
@@ -230,7 +233,7 @@ class FakeContext {
 
   voiceNodes(): FakeNode[] {
     const bus = new Set<FakeNode>([this.master, this.compressor]);
-    return this.nodes.filter((node) => !bus.has(node));
+    return this.nodes.filter(node => !bus.has(node));
   }
 
   maxGainPeak(): number {
@@ -345,7 +348,7 @@ test('Every effect ends within 150 ms of its designed length and never ends earl
   for (const name of SFX_NAMES) {
     const { ctx, engine } = setup();
     engine.play(name, { at: 1 });
-    const end = Math.max(...ctx.sources.map((source) => source.stoppedAt ?? 0)) - 1;
+    const end = Math.max(...ctx.sources.map(source => source.stoppedAt ?? 0)) - 1;
     const design = DESIGN_MS[name] / 1000;
     assert.ok(end <= design + 0.15, `${name} ends at ${(end * 1000).toFixed(0)} ms, design ${DESIGN_MS[name]} ms`);
     assert.ok(end >= design - 0.06, `${name} ends at ${(end * 1000).toFixed(0)} ms, design ${DESIGN_MS[name]} ms`);
@@ -397,7 +400,7 @@ test('Hit sounds pick E minor pentatonic notes from E4 by lane and shift by semi
   const pluckFrequency = (options: Parameters<Sfx['play']>[1]) => {
     const { ctx, engine } = setup();
     engine.play('hit-perfect', options);
-    const saw = ctx.sources.find((source) => source.type === 'sawtooth');
+    const saw = ctx.sources.find(source => source.type === 'sawtooth');
     assert.ok(saw, 'the pluck uses a sawtooth');
     return saw.frequency.value;
   };
@@ -410,7 +413,7 @@ test('Hit sounds pick E minor pentatonic notes from E4 by lane and shift by semi
 });
 
 test('Hit sounds get quieter and darker from perfect to great to good and stay near 0.3 gain or below', () => {
-  const peaks = (['hit-perfect', 'hit-great', 'hit-good'] as const).map((name) => {
+  const peaks = (['hit-perfect', 'hit-great', 'hit-good'] as const).map(name => {
     const { ctx, engine } = setup();
     engine.play(name);
     return ctx.maxGainPeak();
@@ -431,10 +434,10 @@ test('No single envelope goes above 0.5 gain for any effect at default settings'
 test('The at option starts every source at that time and a time in the past starts at the current time', () => {
   const future = setup();
   future.engine.play('level-up', { at: 4.5 });
-  assert.ok(future.ctx.sources.every((source) => (source.startedAt ?? 0) >= 4.5));
+  assert.ok(future.ctx.sources.every(source => (source.startedAt ?? 0) >= 4.5));
   const past = setup();
   past.engine.play('level-up', { at: 0.2 });
-  assert.ok(past.ctx.sources.every((source) => (source.startedAt ?? 0) >= 1));
+  assert.ok(past.ctx.sources.every(source => (source.startedAt ?? 0) >= 1));
 });
 
 test('A higher intensity adds notes to combo-milestone and makes combo-break louder', () => {
@@ -443,8 +446,8 @@ test('A higher intensity adds notes to combo-milestone and makes combo-break lou
   const high = setup();
   high.engine.play('combo-milestone', { intensity: 1 });
   assert.ok(high.ctx.sources.length > low.ctx.sources.length);
-  const lowFreq = Math.min(...low.ctx.sources.map((source) => source.frequency.value));
-  const highFreq = Math.min(...high.ctx.sources.map((source) => source.frequency.value));
+  const lowFreq = Math.min(...low.ctx.sources.map(source => source.frequency.value));
+  const highFreq = Math.min(...high.ctx.sources.map(source => source.frequency.value));
   assert.ok(highFreq > lowFreq, 'the arpeggio starts on a higher note');
 
   const soft = setup();
@@ -457,7 +460,7 @@ test('A higher intensity adds notes to combo-milestone and makes combo-break lou
 test('The pan option adds a stereo panner set to that position and pan 0 adds none', () => {
   const centered = setup();
   centered.engine.play('hit-good');
-  assert.equal(centered.ctx.nodes.filter((node) => node instanceof FakePanner).length, 0);
+  assert.equal(centered.ctx.nodes.filter(node => node instanceof FakePanner).length, 0);
   const side = setup();
   side.engine.play('hit-good', { pan: -0.6 });
   const panners = side.ctx.nodes.filter((node): node is FakePanner => node instanceof FakePanner);
@@ -470,20 +473,23 @@ test('All output reaches the destination only through one master gain and one co
   for (const name of SFX_NAMES) engine.play(name);
   engine.crowd(0.6);
   const { master, compressor } = ctx;
-  const intoDestination = ctx.nodes.filter((node) => node.outputs.includes(ctx.destination));
+  const intoDestination = ctx.nodes.filter(node => node.outputs.includes(ctx.destination));
   assert.deepEqual(intoDestination, [compressor]);
-  const intoCompressor = ctx.nodes.filter((node) => node.outputs.includes(compressor));
+  const intoCompressor = ctx.nodes.filter(node => node.outputs.includes(compressor));
   assert.deepEqual(intoCompressor, [master]);
-  assert.equal(ctx.nodes.filter((node) => node instanceof FakeCompressor).length, 1);
-  assert.ok(ctx.nodes.some((node) => node !== master && node.outputs.includes(master)), 'voices feed the master gain');
+  assert.equal(ctx.nodes.filter(node => node instanceof FakeCompressor).length, 1);
+  assert.ok(
+    ctx.nodes.some(node => node !== master && node.outputs.includes(master)),
+    'voices feed the master gain',
+  );
 });
 
 test('Every voice disconnects all of its nodes once its sources have ended', () => {
   const { ctx, engine } = setup();
   for (const name of SFX_NAMES) engine.play(name, { pan: 0.3 });
-  assert.ok(ctx.voiceNodes().some((node) => !node.disconnected));
+  assert.ok(ctx.voiceNodes().some(node => !node.disconnected));
   ctx.finishAll();
-  const leaked = ctx.voiceNodes().filter((node) => !node.disconnected);
+  const leaked = ctx.voiceNodes().filter(node => !node.disconnected);
   assert.equal(leaked.length, 0);
   assert.equal(ctx.master.disconnected, false);
   assert.equal(ctx.compressor.disconnected, false);
@@ -496,7 +502,7 @@ test('Eight hundred hits over a song leave no connected nodes behind after they 
     ctx.currentTime += 0.3;
     ctx.finishAll();
   }
-  assert.equal(ctx.voiceNodes().filter((node) => !node.disconnected).length, 0);
+  assert.equal(ctx.voiceNodes().filter(node => !node.disconnected).length, 0);
 });
 
 test('Playing hundreds of effects at once is capped and sound resumes after voices finish', () => {
@@ -521,7 +527,7 @@ test('Noise buffers are created once per context and reused by later effects', (
 });
 
 test('A suspended context is resumed once per play call without waiting and the sound is still scheduled', () => {
-  const { ctx, engine } = setup((c) => {
+  const { ctx, engine } = setup(c => {
     c.state = 'suspended';
   });
   engine.play('ui-select');
@@ -530,7 +536,7 @@ test('A suspended context is resumed once per play call without waiting and the 
 });
 
 test('A closed context makes play() and crowd() do nothing', () => {
-  const { ctx, engine } = setup((c) => {
+  const { ctx, engine } = setup(c => {
     c.state = 'closed';
   });
   assert.doesNotThrow(() => engine.play('level-up'));
@@ -548,16 +554,16 @@ test('A node that fails to build does not throw and the half-built voice is disc
   assert.doesNotThrow(() => engine.play('hit-perfect'));
   const added = ctx.nodes.slice(before);
   assert.ok(added.length > 0);
-  assert.ok(added.every((node) => node.disconnected));
+  assert.ok(added.every(node => node.disconnected));
 });
 
 test('A resume() that rejects does not surface an error', async () => {
-  const { ctx, engine } = setup((c) => {
+  const { ctx, engine } = setup(c => {
     c.state = 'suspended';
     c.resume = () => Promise.reject(new Error('autoplay blocked'));
   });
   engine.play('ui-select');
-  await new Promise((resolve) => setImmediate(resolve));
+  await new Promise(resolve => setImmediate(resolve));
   assert.ok(ctx.sources.length > 0);
 });
 
@@ -579,7 +585,7 @@ test('The master volume starts at 0.7, ramps to a new value and clamps to the 0 
 test('crowd(0.5) starts one looping noise source and stopCrowd() stops it', () => {
   const { ctx, engine } = setup();
   engine.crowd(0.5);
-  const loops = () => ctx.sources.filter((source) => source.loop);
+  const loops = () => ctx.sources.filter(source => source.loop);
   assert.equal(loops().length, 1);
   assert.notEqual(loops()[0].startedAt, undefined);
   assert.equal(loops()[0].stoppedAt, undefined);
@@ -591,24 +597,24 @@ test('crowd(0.5) starts one looping noise source and stopCrowd() stops it', () =
   assert.ok((loops()[0].stoppedAt ?? 0) >= ctx.currentTime);
   assert.equal(loops().length, 1);
   ctx.finishAll();
-  assert.equal(ctx.voiceNodes().filter((node) => !node.disconnected).length, 0);
+  assert.equal(ctx.voiceNodes().filter(node => !node.disconnected).length, 0);
 });
 
 test('crowd() sets the bed gain between 0 and 0.22 with a smoothing time near 300 ms', () => {
   const { ctx, engine } = setup();
   engine.crowd(1);
-  const band = ctx.sources.find((source) => source.loop)?.outputs[0] as FakeFilter;
+  const band = ctx.sources.find(source => source.loop)?.outputs[0] as FakeFilter;
   const bed = band.outputs[0] as FakeGain;
-  const target = bed.gain.events.filter((event) => event.kind === 'target');
+  const target = bed.gain.events.filter(event => event.kind === 'target');
   assert.ok(target.length > 0);
   assert.ok(Math.abs(target[target.length - 1].value - 0.22) < 1e-9);
   const constant = target[target.length - 1].constant ?? 0;
   assert.ok(constant * 3 >= 0.2 && constant * 3 <= 0.4, `3 time constants = ${constant * 3} s`);
   engine.crowd(0.25);
-  const next = bed.gain.events.filter((event) => event.kind === 'target').pop();
+  const next = bed.gain.events.filter(event => event.kind === 'target').pop();
   assert.ok(next && next.value > 0 && next.value < 0.22);
   engine.crowd(0);
-  const silent = bed.gain.events.filter((event) => event.kind === 'target').pop();
+  const silent = bed.gain.events.filter(event => event.kind === 'target').pop();
   assert.equal(silent?.value, 0);
 });
 
@@ -617,11 +623,11 @@ test('crowd(0) without a running bed starts nothing and a disabled engine silenc
   engine.crowd(0);
   assert.equal(ctx.sources.length, 0);
   engine.crowd(0.8);
-  const band = ctx.sources.find((source) => source.loop)?.outputs[0] as FakeFilter;
+  const band = ctx.sources.find(source => source.loop)?.outputs[0] as FakeFilter;
   const bed = band.outputs[0] as FakeGain;
   engine.enabled = false;
   engine.crowd(0.8);
-  const last = bed.gain.events.filter((event) => event.kind === 'target').pop();
+  const last = bed.gain.events.filter(event => event.kind === 'target').pop();
   assert.equal(last?.value, 0);
 });
 
@@ -630,7 +636,7 @@ test('Attaching a new context stops the crowd bed on the old one and later sound
   first.engine.crowd(0.7);
   const second = new FakeContext();
   first.engine.attach(second as unknown as AudioContext);
-  assert.notEqual(first.ctx.sources.find((source) => source.loop)?.stoppedAt, undefined);
+  assert.notEqual(first.ctx.sources.find(source => source.loop)?.stoppedAt, undefined);
   first.engine.play('ui-select');
   assert.ok(second.sources.length > 0);
   assert.equal(first.engine.context, second as unknown as AudioContext);

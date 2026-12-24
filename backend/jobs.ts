@@ -9,9 +9,18 @@ import { buildChart } from './charts';
 import { analyze, atomicWrite, compose, model, preparePlaybackStems, separate } from './music';
 
 type Row = {
-  id: string; owner: string; prompt: string; seconds: number; request_key: string;
-  stage: Job['stage']; error: string | null; duration_ms: number | null;
-  audio_hash: string | null; chart_hash: string | null; model: string; separating: number;
+  id: string;
+  owner: string;
+  prompt: string;
+  seconds: number;
+  request_key: string;
+  stage: Job['stage'];
+  error: string | null;
+  duration_ms: number | null;
+  audio_hash: string | null;
+  chart_hash: string | null;
+  model: string;
+  separating: number;
 };
 const digest = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
@@ -33,16 +42,28 @@ export function createJobStore() {
   const dir = (id: string) => join(root, id);
   const stage = (id: string, value: Job['stage'], error: string | null = null) =>
     db.prepare('UPDATE jobs SET stage = ?, error = ? WHERE id = ?').run(value, error, id);
-  const summary = (row: Row): Job => ({ id: row.id, stage: row.stage, ...(row.error ? { error: row.error, canRetryChart: existsSync(join(dir(row.id), 'master.mp3')) } : {}) });
+  const summary = (row: Row): Job => ({
+    id: row.id,
+    stage: row.stage,
+    ...(row.error ? { error: row.error, canRetryChart: existsSync(join(dir(row.id), 'master.mp3')) } : {}),
+  });
   const song = (row: Row): Song => ({
-    id: row.id, title: row.prompt.length > 65 ? row.prompt.slice(0, 62) + '…' : row.prompt,
-    prompt: row.prompt, durationMs: row.duration_ms!, model: row.model, hasStemMix: !!playbackStems(dir(row.id)),
+    id: row.id,
+    title: row.prompt.length > 65 ? row.prompt.slice(0, 62) + '…' : row.prompt,
+    prompt: row.prompt,
+    durationMs: row.duration_ms!,
+    model: row.model,
+    hasStemMix: !!playbackStems(dir(row.id)),
   });
 
   for (const row of db.prepare("SELECT * FROM jobs WHERE stage IN ('composing', 'charting')").all() as Row[]) {
-    const saved = existsSync(join(dir(row.id), 'master.mp3')) &&
-      (!row.separating || existsSync(join(dir(row.id), 'guitar.audio')));
-    stage(row.id, saved ? 'queued' : 'failed', saved ? null : 'Generation was interrupted. Start a new attempt to retry.');
+    const saved =
+      existsSync(join(dir(row.id), 'master.mp3')) && (!row.separating || existsSync(join(dir(row.id), 'guitar.audio')));
+    stage(
+      row.id,
+      saved ? 'queued' : 'failed',
+      saved ? null : 'Generation was interrupted. Start a new attempt to retry.',
+    );
   }
 
   let working = false;
@@ -51,7 +72,9 @@ export function createJobStore() {
     working = true;
     try {
       for (;;) {
-        const row = db.prepare("SELECT * FROM jobs WHERE stage = 'queued' ORDER BY rowid LIMIT 1").get() as Row | undefined;
+        const row = db.prepare("SELECT * FROM jobs WHERE stage = 'queued' ORDER BY rowid LIMIT 1").get() as
+          | Row
+          | undefined;
         if (!row) break;
         const folder = dir(row.id);
         try {
@@ -79,17 +102,27 @@ export function createJobStore() {
           }
           await preparePlaybackStems(folder);
           await saveChart(row.id, chart);
-          console.info('Track ready', JSON.stringify({
-            id: row.id, model: row.model, durationMs: chart.durationMs,
-            composeMs: Math.round(composedAt - started),
-            separationMs: Math.round(separatedAt - composedAt),
-            chartMs: Math.round(performance.now() - separatedAt),
-          }));
+          console.info(
+            'Track ready',
+            JSON.stringify({
+              id: row.id,
+              model: row.model,
+              durationMs: chart.durationMs,
+              composeMs: Math.round(composedAt - started),
+              separationMs: Math.round(separatedAt - composedAt),
+              chartMs: Math.round(performance.now() - separatedAt),
+            }),
+          );
         } catch (error) {
           const message = error instanceof Error ? error.message.split('\n')[0] : '';
           console.error('Generation failed', row.id, error instanceof Error ? error.name : 'Unknown error', message);
-          stage(row.id, 'failed', message.startsWith('Command failed') || !message
-            ? 'Audio analysis failed. Try again or check the server setup.' : message);
+          stage(
+            row.id,
+            'failed',
+            message.startsWith('Command failed') || !message
+              ? 'Audio analysis failed. Try again or check the server setup.'
+              : message,
+          );
         }
       }
     } finally {
@@ -101,8 +134,12 @@ export function createJobStore() {
     const json = JSON.stringify(chart);
     await atomicWrite(join(folder, 'chart.json'), json);
     const audioHash = digest(await readFile(join(folder, 'master.mp3')));
-    db.prepare("UPDATE jobs SET stage = 'ready', duration_ms = ?, audio_hash = ?, chart_hash = ? WHERE id = ?")
-      .run(chart.durationMs, audioHash, digest(json), id);
+    db.prepare("UPDATE jobs SET stage = 'ready', duration_ms = ?, audio_hash = ?, chart_hash = ? WHERE id = ?").run(
+      chart.durationMs,
+      audioHash,
+      digest(json),
+      id,
+    );
   };
   const kick = () => void work().catch(error => console.error('Queue failed', error));
   kick();
@@ -112,11 +149,14 @@ export function createJobStore() {
       return [...catalog.keys()];
     },
     enqueue(owner: string, prompt: string, seconds: number, key: string) {
-      const existing = db.prepare('SELECT * FROM jobs WHERE owner = ? AND request_key = ?').get(owner, key) as Row | undefined;
+      const existing = db.prepare('SELECT * FROM jobs WHERE owner = ? AND request_key = ?').get(owner, key) as
+        | Row
+        | undefined;
       if (existing) return existing.prompt === prompt && existing.seconds === seconds ? summary(existing) : undefined;
       const id = randomUUID();
-      db.prepare("INSERT INTO jobs (id, owner, prompt, seconds, request_key, model, stage) VALUES (?, ?, ?, ?, ?, ?, 'queued')")
-        .run(id, owner, prompt, seconds, key, process.env.FIXTURE_MUSIC === '1' ? 'fixture' : model);
+      db.prepare(
+        "INSERT INTO jobs (id, owner, prompt, seconds, request_key, model, stage) VALUES (?, ?, ?, ?, ?, ?, 'queued')",
+      ).run(id, owner, prompt, seconds, key, process.env.FIXTURE_MUSIC === '1' ? 'fixture' : model);
       kick();
       return { id, stage: 'queued' } as Job;
     },
@@ -132,7 +172,9 @@ export function createJobStore() {
       return row && summary(row);
     },
     library(owner: string) {
-      const saved = (db.prepare("SELECT * FROM jobs WHERE owner = ? AND stage = 'ready' ORDER BY rowid DESC").all(owner) as Row[]).map(song);
+      const saved = (
+        db.prepare("SELECT * FROM jobs WHERE owner = ? AND stage = 'ready' ORDER BY rowid DESC").all(owner) as Row[]
+      ).map(song);
       return [...saved, ...Array.from(catalog.values(), track => track.song)];
     },
     assets(owner: string, id: string) {
@@ -140,7 +182,12 @@ export function createJobStore() {
       if (starter) return starter;
       const row = get(owner, id);
       if (row?.stage !== 'ready') return undefined;
-      return { song: song(row), chart: () => readFile(join(dir(id), 'chart.json'), 'utf8'), audio: join(dir(id), 'master.mp3'), stems: playbackStems(dir(id)) };
+      return {
+        song: song(row),
+        chart: () => readFile(join(dir(id), 'chart.json'), 'utf8'),
+        audio: join(dir(id), 'master.mp3'),
+        stems: playbackStems(dir(id)),
+      };
     },
   };
 }

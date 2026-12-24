@@ -3,7 +3,9 @@ export async function withAudioDeadline<T>(operation: Promise<T>, message: strin
   try {
     return await Promise.race([
       operation,
-      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error(message)), 8000); }),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), 8000);
+      }),
     ]);
   } finally {
     clearTimeout(timer);
@@ -20,8 +22,12 @@ export class Transport {
   /** Playback speed. 0.75 plays the recording slower and lower, for practice. */
   rate = 1;
 
-  constructor(readonly context: AudioContext, readonly buffer: AudioBuffer, readonly leadBuffer?: AudioBuffer,
-    private readonly output: AudioNode = context.destination) {}
+  constructor(
+    readonly context: AudioContext,
+    readonly buffer: AudioBuffer,
+    readonly leadBuffer?: AudioBuffer,
+    private readonly output: AudioNode = context.destination,
+  ) {}
 
   async start(offset = 0, countInMs = 650, scheduledAt?: number) {
     if (this.context.state !== 'running') {
@@ -62,7 +68,7 @@ export class Transport {
     const start = Math.max(this.context.currentTime, toContext(startMs));
     const end = toContext(endMs);
     if (end <= start) return;
-    const ramp = Math.min(.005, (end - start) / 3);
+    const ramp = Math.min(0.005, (end - start) / 3);
     const { gain } = this.leadGain;
     gain.setValueAtTime(0, start);
     gain.linearRampToValueAtTime(1, start + ramp);
@@ -76,10 +82,10 @@ export class Transport {
     const now = this.context.currentTime;
     if (typeof gain.cancelAndHoldAtTime === 'function') {
       gain.cancelAndHoldAtTime(now);
-      gain.linearRampToValueAtTime(0, now + .006);
+      gain.linearRampToValueAtTime(0, now + 0.006);
     } else {
       gain.cancelScheduledValues(now);
-      gain.setTargetAtTime(0, now, .002);
+      gain.setTargetAtTime(0, now, 0.002);
     }
   }
 

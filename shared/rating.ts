@@ -1,17 +1,30 @@
 export type Grade = 'S+' | 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
-export type Tally = { perfects: number; greats: number; goods: number; misses: number; wrongKeys: number; total: number; bestCombo: number };
+export type Tally = {
+  perfects: number;
+  greats: number;
+  goods: number;
+  misses: number;
+  wrongKeys: number;
+  total: number;
+  bestCombo: number;
+};
 
 /** 0 to 100. A run of all Perfect hits with no stray presses is 100. */
 export function ratingFor(tally: Tally) {
   const earned = tally.perfects + 0.8 * tally.greats + 0.55 * tally.goods;
   const possible = tally.total + 0.5 * tally.wrongKeys;
-  return possible ? Math.max(0, Math.min(100, Math.round(1000 * earned / possible) / 10)) : 0;
+  return possible ? Math.max(0, Math.min(100, Math.round((1000 * earned) / possible) / 10)) : 0;
 }
 
 export function isFullCombo(tally: Tally) {
   // The streak must run unbroken from the first note to the last: a stray press or a dropped sustain ends it.
-  return tally.total > 0 && tally.misses === 0 && tally.perfects + tally.greats + tally.goods === tally.total &&
-    tally.bestCombo >= tally.total && tally.wrongKeys === 0;
+  return (
+    tally.total > 0 &&
+    tally.misses === 0 &&
+    tally.perfects + tally.greats + tally.goods === tally.total &&
+    tally.bestCombo >= tally.total &&
+    tally.wrongKeys === 0
+  );
 }
 
 export const STAR_RATINGS = [25, 45, 62, 78, 90] as const;

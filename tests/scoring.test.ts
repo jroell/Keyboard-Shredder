@@ -59,7 +59,9 @@ test('A hit 70 ms early is Great for 75 points and reports its signed timing and
 test('Hits 30, 70 and 90 ms off are Perfect, Great and Good, and rate 78 out of 100', () => {
   const game = new Scoring([0, 1, 2].map(i => ({ id: String(i), timeMs: 1000 + 1000 * i, lanes: [0], durationMs: 0 })));
   const seen: string[] = [];
-  game.onEvent = event => { if (event.type === 'hit') seen.push(event.judgement); };
+  game.onEvent = event => {
+    if (event.type === 'hit') seen.push(event.judgement);
+  };
   for (const [index, offset] of [30, -70, 90].entries()) {
     game.press(0, 1000 + 1000 * index + offset);
     game.release(0, 1000 + 1000 * index + offset + 10);
@@ -133,11 +135,18 @@ test('The resume count-in restores only active sustain lanes without scoring new
 });
 
 test('Seventeen perfect hits charge the amp and boost doubles multipliers for 8 seconds only', () => {
-  const game = new Scoring(Array.from({ length: 19 }, (_, i) => ({
-    id: String(i), timeMs: i < 18 ? 1000 + 250 * i : 20_000, lanes: [0], durationMs: 0,
-  })));
+  const game = new Scoring(
+    Array.from({ length: 19 }, (_, i) => ({
+      id: String(i),
+      timeMs: i < 18 ? 1000 + 250 * i : 20_000,
+      lanes: [0],
+      durationMs: 0,
+    })),
+  );
   let charged = 0;
-  game.onEvent = event => { if (event.type === 'charged') charged++; };
+  game.onEvent = event => {
+    if (event.type === 'charged') charged++;
+  };
   assert.equal(game.activateBoost(0), false);
   for (let i = 0; i < 17; i++) {
     game.press(0, 1000 + 250 * i);

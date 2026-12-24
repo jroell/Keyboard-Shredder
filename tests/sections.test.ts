@@ -19,7 +19,13 @@ test('Every catalog song gets eight distinct section names that start with Intro
 });
 
 test('The Solo is the middle section with the most notes.', () => {
-  const events = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(section => Array.from({ length: section === 5 ? 12 : 4 }, (_, index) =>
-    ({ id: `${section}-${index}`, timeMs: section * 1000 + index * 50, lanes: [0], durationMs: 0 })));
+  const events = [0, 1, 2, 3, 4, 5, 6, 7].flatMap(section =>
+    Array.from({ length: section === 5 ? 12 : 4 }, (_, index) => ({
+      id: `${section}-${index}`,
+      timeMs: section * 1000 + index * 50,
+      lanes: [0],
+      durationMs: 0,
+    })),
+  );
   assert.equal(sectionNames(events, 8000)[5], 'Solo');
 });

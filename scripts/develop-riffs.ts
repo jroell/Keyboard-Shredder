@@ -8,7 +8,11 @@ import type { Chart } from '../shared/song';
 for (const id of readdirSync('catalog')) {
   const path = join('catalog', id, 'chart.json');
   let chart: Chart;
-  try { chart = JSON.parse(readFileSync(path, 'utf8')); } catch { continue; }
+  try {
+    chart = JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    continue;
+  }
   const before = JSON.stringify(chart.events);
   chart.events.normal = developRiffs(chart.events.normal, chart.downbeatsMs);
   chart.events.hard = developRiffs(chart.events.hard, chart.downbeatsMs);

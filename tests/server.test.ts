@@ -67,38 +67,42 @@ function seedTrack(data: string, id: string) {
   db.close();
 }
 
-test('The server sends the page and song audio when its folders sit under a dotted path.', { timeout: 60_000 }, async () => {
-  const root = mkdtempSync(join(tmpdir(), 'shredder-server-'));
-  const data = join(root, '.song-data');
-  const frontend = join(root, '.dist');
-  mkdirSync(frontend);
-  writeFileSync(join(frontend, 'index.html'), '<!doctype html><title>Seeded page</title>');
-  const server = await startServer({ SONG_DATA_DIR: data, STATIC_DIR: frontend, LOCAL_TEST_AUTH: '1' });
-  const host = io(server.origin, { transports: ['websocket'], reconnection: false, auth: { token: 'test-player' } });
-  try {
-    const get = async (path: string) => {
-      const response = await fetch(server.origin + path, {
-        headers: { authorization: 'Bearer test-player' },
-        signal: AbortSignal.timeout(5000),
-      });
-      return { status: response.status, body: await response.text() };
-    };
-    const page = await get('/menu');
-    assert.equal(page.status, 200);
-    assert.match(page.body, /Seeded page/);
+test(
+  'The server sends the page and song audio when its folders sit under a dotted path.',
+  { timeout: 60_000 },
+  async () => {
+    const root = mkdtempSync(join(tmpdir(), 'shredder-server-'));
+    const data = join(root, '.song-data');
+    const frontend = join(root, '.dist');
+    mkdirSync(frontend);
+    writeFileSync(join(frontend, 'index.html'), '<!doctype html><title>Seeded page</title>');
+    const server = await startServer({ SONG_DATA_DIR: data, STATIC_DIR: frontend, LOCAL_TEST_AUTH: '1' });
+    const host = io(server.origin, { transports: ['websocket'], reconnection: false, auth: { token: 'test-player' } });
+    try {
+      const get = async (path: string) => {
+        const response = await fetch(server.origin + path, {
+          headers: { authorization: 'Bearer test-player' },
+          signal: AbortSignal.timeout(5000),
+        });
+        return { status: response.status, body: await response.text() };
+      };
+      const page = await get('/menu');
+      assert.equal(page.status, 200);
+      assert.match(page.body, /Seeded page/);
 
-    const id = 'seeded-track';
-    seedTrack(data, id);
-    const room = await host.timeout(5000).emitWithAck('create-duel', { songId: id, difficulty: 'easy' });
-    assert.ok(room.id);
-    for (const base of [`/api/songs/${id}/audio`, `/api/duels/${room.id}/audio`]) {
-      assert.deepEqual(await get(base), { status: 200, body: 'master.mp3' });
-      assert.deepEqual(await get(base + '/lead'), { status: 200, body: 'lead.mp3' });
-      assert.deepEqual(await get(base + '/backing'), { status: 200, body: 'backing.mp3' });
+      const id = 'seeded-track';
+      seedTrack(data, id);
+      const room = await host.timeout(5000).emitWithAck('create-duel', { songId: id, difficulty: 'easy' });
+      assert.ok(room.id);
+      for (const base of [`/api/songs/${id}/audio`, `/api/duels/${room.id}/audio`]) {
+        assert.deepEqual(await get(base), { status: 200, body: 'master.mp3' });
+        assert.deepEqual(await get(base + '/lead'), { status: 200, body: 'lead.mp3' });
+        assert.deepEqual(await get(base + '/backing'), { status: 200, body: 'backing.mp3' });
+      }
+    } finally {
+      host.disconnect();
+      await server.stop();
+      rmSync(root, { recursive: true, force: true });
     }
-  } finally {
-    host.disconnect();
-    await server.stop();
-    rmSync(root, { recursive: true, force: true });
-  }
-});
+  },
+);

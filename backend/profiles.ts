@@ -27,15 +27,22 @@ export function createProfileStore() {
 
   function get(uid: string): Profile {
     const row = db.prepare('SELECT options FROM profiles WHERE uid=?').get(uid);
-    const totals = db.prepare(`SELECT count(*) AS played, coalesce(sum(win), 0) AS wins,
+    const totals = db
+      .prepare(`SELECT count(*) AS played, coalesce(sum(win), 0) AS wins,
       coalesce(max(accuracy * (hits > 0)), 0) AS precision, coalesce(max(combo), 0) AS streak
-      FROM duel_results WHERE uid=?`).get(uid) as Totals;
+      FROM duel_results WHERE uid=?`)
+      .get(uid) as Totals;
     const earned = {
-      debut: totals.played >= 1, winner: totals.wins >= 1, precision: totals.precision >= 95,
-      streak: totals.streak >= 25, veteran: totals.played >= 10,
+      debut: totals.played >= 1,
+      winner: totals.wins >= 1,
+      precision: totals.precision >= 95,
+      streak: totals.streak >= 25,
+      veteran: totals.played >= 10,
     };
     const badges = (Object.keys(badgeNames) as Badge[]).filter(key => earned[key]);
-    const options = row ? JSON.parse(String(row.options)) : { name: 'Guitarist', avatar: 'Guitar', palette: 'Sunset', speed: 1900, badge: null };
+    const options = row
+      ? JSON.parse(String(row.options))
+      : { name: 'Guitarist', avatar: 'Guitar', palette: 'Sunset', speed: 1900, badge: null };
     return { ...options, badges, played: totals.played, wins: totals.wins };
   }
 
@@ -52,27 +59,41 @@ export function createProfileStore() {
       const progress = recordTourResult(current, trackId, accuracy);
       if (progress !== current) {
         db.prepare(`INSERT INTO coop_progress VALUES (?, ?, ?) ON CONFLICT(uid, track_id)
-          DO UPDATE SET accuracy=max(coop_progress.accuracy, excluded.accuracy)`)
-          .run(uid, trackId, progress[trackId]);
+          DO UPDATE SET accuracy=max(coop_progress.accuracy, excluded.accuracy)`).run(uid, trackId, progress[trackId]);
       }
       return progress;
     },
     save(uid: string, input: Partial<Profile> | null) {
       const current = get(uid);
-      if (!input || typeof input.name !== 'string' || !input.name.trim() || input.name.trim().length > 24 ||
-          /[\p{Cc}\p{Cf}]/u.test(input.name) || !avatars.includes(input.avatar!) ||
-          !Object.hasOwn(palettes, input.palette ?? '') || ![1450, 1900, 2400].includes(input.speed!) ||
-          (input.badge !== null && !current.badges.includes(input.badge!))) return undefined;
+      if (
+        !input ||
+        typeof input.name !== 'string' ||
+        !input.name.trim() ||
+        input.name.trim().length > 24 ||
+        /[\p{Cc}\p{Cf}]/u.test(input.name) ||
+        !avatars.includes(input.avatar!) ||
+        !Object.hasOwn(palettes, input.palette ?? '') ||
+        ![1450, 1900, 2400].includes(input.speed!) ||
+        (input.badge !== null && !current.badges.includes(input.badge!))
+      )
+        return undefined;
       const { avatar, palette, speed, badge } = input;
       const options = { name: input.name.trim(), avatar, palette, speed, badge };
-      db.prepare('INSERT INTO profiles VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET options=excluded.options').run(uid, JSON.stringify(options));
+      db.prepare('INSERT INTO profiles VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET options=excluded.options').run(
+        uid,
+        JSON.stringify(options),
+      );
       return get(uid);
     },
-    record(id: string, results: Array<{ uid: string; win: boolean; accuracy: number; bestCombo: number; hits: number }>) {
+    record(
+      id: string,
+      results: Array<{ uid: string; win: boolean; accuracy: number; bestCombo: number; hits: number }>,
+    ) {
       const insert = db.prepare('INSERT OR IGNORE INTO duel_results VALUES (?, ?, ?, ?, ?, ?)');
       db.exec('BEGIN');
       try {
-        for (const result of results) insert.run(id, result.uid, Number(result.win), result.accuracy, result.bestCombo, result.hits);
+        for (const result of results)
+          insert.run(id, result.uid, Number(result.win), result.accuracy, result.bestCombo, result.hits);
         db.exec('COMMIT');
       } catch (error) {
         db.exec('ROLLBACK');

@@ -9,10 +9,13 @@ import type { Chart } from '../shared/song';
 
 type Score = { score: number; rating: number; stars: number; combo: number; fullCombo: boolean };
 type ScoreRow = Omit<Score, 'fullCombo'> & { uid: string; name: string; full_combo: number; created: number };
-type ReplayResult = { ok: true; hits: number; misses: number } & Score | { ok: false; error: string };
+type ReplayResult = ({ ok: true; hits: number; misses: number } & Score) | { ok: false; error: string };
 type LaneInput = [lane: number, down: 0 | 1, timeMs: number];
 
-export function replayRun(chart: Chart, input: { difficulty?: unknown; mods?: unknown; inputs?: unknown; boosts?: unknown }): ReplayResult {
+export function replayRun(
+  chart: Chart,
+  input: { difficulty?: unknown; mods?: unknown; inputs?: unknown; boosts?: unknown },
+): ReplayResult {
   const { difficulty, inputs, boosts } = input;
   if (!isDifficulty(difficulty)) return { ok: false, error: 'Choose a valid difficulty.' };
   const sent = input.mods;
@@ -25,8 +28,16 @@ export function replayRun(chart: Chart, input: { difficulty?: unknown; mods?: un
   for (const entry of inputs) {
     if (!Array.isArray(entry) || entry.length !== 3) return { ok: false, error: 'Send valid key inputs.' };
     const [lane, down, time] = entry;
-    if (!Number.isInteger(lane) || lane < 0 || lane > 4 || (down !== 0 && down !== 1) ||
-        !Number.isFinite(time) || time < -500 || time > chart.durationMs + 1000 || time < lastTime) {
+    if (
+      !Number.isInteger(lane) ||
+      lane < 0 ||
+      lane > 4 ||
+      (down !== 0 && down !== 1) ||
+      !Number.isFinite(time) ||
+      time < -500 ||
+      time > chart.durationMs + 1000 ||
+      time < lastTime
+    ) {
       return { ok: false, error: 'Send valid key inputs in time order.' };
     }
     lastTime = time;
@@ -55,8 +66,14 @@ export function replayRun(chart: Chart, input: { difficulty?: unknown; mods?: un
   }
   const tally = scoring.tally;
   return {
-    ok: true, score: finalScore(scoring.score, mods), rating: scoring.rating, stars: starsFor(tally),
-    combo: scoring.bestCombo, fullCombo: isFullCombo(tally), hits: scoring.hits, misses: scoring.misses,
+    ok: true,
+    score: finalScore(scoring.score, mods),
+    rating: scoring.rating,
+    stars: starsFor(tally),
+    combo: scoring.bestCombo,
+    fullCombo: isFullCombo(tally),
+    hits: scoring.hits,
+    misses: scoring.misses,
   };
 }
 
@@ -102,8 +119,19 @@ export function createLeaderboard() {
         const previous = existing?.score ?? null;
         const best = previous === null || result.score > previous;
         if (best) {
-          save.run(board, uid, name, result.score, result.rating, result.stars, result.combo,
-            Number(result.fullCombo), Date.now(), board, result.score);
+          save.run(
+            board,
+            uid,
+            name,
+            result.score,
+            result.rating,
+            result.stars,
+            result.combo,
+            Number(result.fullCombo),
+            Date.now(),
+            board,
+            result.score,
+          );
         } else {
           rename.run(name, board, uid);
         }
@@ -119,8 +147,14 @@ export function createLeaderboard() {
 
     top(board: string, uid: string, limit = 20) {
       const entries = (ranked.all(board, limit) as ScoreRow[]).map((row, i) => ({
-        rank: i + 1, name: row.name, score: row.score, rating: row.rating, stars: row.stars,
-        combo: row.combo, fullCombo: row.full_combo === 1, you: row.uid === uid,
+        rank: i + 1,
+        name: row.name,
+        score: row.score,
+        rating: row.rating,
+        stars: row.stars,
+        combo: row.combo,
+        fullCombo: row.full_combo === 1,
+        you: row.uid === uid,
       }));
       const row = player.get(board, uid) as ScoreRow | undefined;
       return {
@@ -134,12 +168,15 @@ export function createLeaderboard() {
     combined(boards: string[], uid: string, limit = 20) {
       if (!boards.length) return { entries: [], you: null, total: 0 };
       const marks = boards.map(() => '?').join(', ');
-      const rows = db.prepare(`SELECT uid, max(name) AS name, sum(score) AS score, max(created) AS created FROM scores
-        WHERE board IN (${marks}) GROUP BY uid HAVING count(*) = ? ORDER BY score DESC, created ASC`).all(...boards, boards.length) as
-        { uid: string; name: string; score: number; created: number }[];
+      const rows = db
+        .prepare(`SELECT uid, max(name) AS name, sum(score) AS score, max(created) AS created FROM scores
+        WHERE board IN (${marks}) GROUP BY uid HAVING count(*) = ? ORDER BY score DESC, created ASC`)
+        .all(...boards, boards.length) as { uid: string; name: string; score: number; created: number }[];
       const mine = rows.findIndex(row => row.uid === uid);
       return {
-        entries: rows.slice(0, limit).map((row, index) => ({ rank: index + 1, name: row.name, score: row.score, you: row.uid === uid })),
+        entries: rows
+          .slice(0, limit)
+          .map((row, index) => ({ rank: index + 1, name: row.name, score: row.score, you: row.uid === uid })),
         you: mine >= 0 ? { rank: mine + 1, score: rows[mine].score } : null,
         total: rows.length,
       };

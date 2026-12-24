@@ -19,14 +19,39 @@ function demoChart(): { chart: Chart; events: SongEvent[] } {
     lane = Math.max(0, Math.min(4, lane + Math.round(random() * 4 - 2)));
     const chord = random() < 0.16;
     const hold = !chord && random() < 0.1;
-    events.push({ id: `demo-${events.length}`, timeMs: time, lanes: chord ? [...new Set([lane, (lane + 2) % 5])].sort((a, b) => a - b) : [lane], durationMs: hold ? 700 : 0 });
+    events.push({
+      id: `demo-${events.length}`,
+      timeMs: time,
+      lanes: chord ? [...new Set([lane, (lane + 2) % 5])].sort((a, b) => a - b) : [lane],
+      durationMs: hold ? 700 : 0,
+    });
     if (hold) time += 750;
   }
-  return { chart: { version: 1, durationMs: LOOP_MS, bpm: 120, beatsMs, downbeatsMs: beatsMs.filter((_, index) => index % 4 === 0), events: { normal: events, hard: events } }, events };
+  return {
+    chart: {
+      version: 1,
+      durationMs: LOOP_MS,
+      bpm: 120,
+      beatsMs,
+      downbeatsMs: beatsMs.filter((_, index) => index % 4 === 0),
+      events: { normal: events, hard: events },
+    },
+    events,
+  };
 }
 
 /** A highway that plays itself. Used on the title screen and to preview looks in the locker. */
-export default function DemoHighway({ look, colors, skill = 0.97, crowd = false }: { look: Omit<HighwayLook, 'lookahead'>; colors: string[]; skill?: number; crowd?: boolean }) {
+export default function DemoHighway({
+  look,
+  colors,
+  skill = 0.97,
+  crowd = false,
+}: {
+  look: Omit<HighwayLook, 'lookahead'>;
+  colors: string[];
+  skill?: number;
+  crowd?: boolean;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!canvas.current) return;
@@ -60,8 +85,11 @@ export default function DemoHighway({ look, colors, skill = 0.97, crowd = false 
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); };
-  // oxlint-disable-next-line react/exhaustive-deps -- An equal look in a new object must not restart the demo.
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+    // oxlint-disable-next-line react/exhaustive-deps -- An equal look in a new object must not restart the demo.
   }, [look.theme, look.gem, look.fx, look.hidden, look.calm, colors, skill, crowd]);
   return <canvas ref={canvas} className="demo-highway" aria-hidden="true" />;
 }

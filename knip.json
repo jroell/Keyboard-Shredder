@@ -1,14 +1,6 @@
 {
   "$schema": "./node_modules/knip/schema.json",
-  "entry": [
-    "src/main.tsx",
-    "tests/**/*.{ts,mjs}",
-    "scripts/*.ts"
-  ],
-  "project": [
-    "**/*.{ts,tsx,mjs}"
-  ],
-  "ignoreBinaries": [
-    "uv"
-  ]
+  "entry": ["src/main.tsx", "tests/**/*.{ts,mjs}", "scripts/*.ts"],
+  "project": ["**/*.{ts,tsx,mjs}"],
+  "ignoreBinaries": ["uv"]
 }

@@ -4,7 +4,16 @@ import type { Grade } from './rating';
 import type { Difficulty } from './song';
 import { TOUR_TRACKS, TOUR_VENUES } from './tour';
 
-export type RunMode = 'quickplay' | 'tour' | 'typing' | 'daily' | 'party' | 'versus' | 'coop' | 'tutorial' | 'challenge';
+export type RunMode =
+  | 'quickplay'
+  | 'tour'
+  | 'typing'
+  | 'daily'
+  | 'party'
+  | 'versus'
+  | 'coop'
+  | 'tutorial'
+  | 'challenge';
 
 export type RunSummary = {
   songId: string;
@@ -79,8 +88,18 @@ export function emptySave(): SaveData {
     xp: 0,
     name: '',
     totals: {
-      plays: 0, notesHit: 0, perfects: 0, fullCombos: 0, fails: 0, playMs: 0,
-      bestCombo: 0, wins: 0, dailies: 0, partyGames: 0, coopClears: 0, bestWpm: 0,
+      plays: 0,
+      notesHit: 0,
+      perfects: 0,
+      fullCombos: 0,
+      fails: 0,
+      playMs: 0,
+      bestCombo: 0,
+      wins: 0,
+      dailies: 0,
+      partyGames: 0,
+      coopClears: 0,
+      bestWpm: 0,
     },
     records: {},
     achievements: {},
@@ -95,15 +114,17 @@ export function emptySave(): SaveData {
 const MILLISECONDS_PER_DAY = 86_400_000;
 const GRADES: readonly Grade[] = ['S+', 'S', 'A', 'B', 'C', 'D', 'F'];
 const DIFFICULTY_FACTOR: Record<Difficulty, number> = {
-  beginner: 1, easy: 1.25, medium: 1.6, hard: 2, expert: 2.5,
+  beginner: 1,
+  easy: 1.25,
+  medium: 1.6,
+  hard: 2,
+  expert: 2.5,
 };
 
 function dateValue(key: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return NaN;
   const date = new Date(`${key}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === key
-    ? date.getTime()
-    : NaN;
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === key ? date.getTime() : NaN;
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -141,9 +162,7 @@ export function normalizeSave(value: unknown): SaveData {
     save.streak = {
       days: nonnegative(streak.days),
       best: nonnegative(streak.best),
-      lastDay: typeof streak.lastDay === 'string' && Number.isFinite(dateValue(streak.lastDay))
-        ? streak.lastDay
-        : '',
+      lastDay: typeof streak.lastDay === 'string' && Number.isFinite(dateValue(streak.lastDay)) ? streak.lastDay : '',
     };
 
     const equipped = objectOrEmpty(value.equipped);
@@ -155,24 +174,31 @@ export function normalizeSave(value: unknown): SaveData {
     }
 
     if (Array.isArray(value.genres)) {
-      save.genres = [...new Set(value.genres.filter(
-        (genre: unknown): genre is string => typeof genre === 'string' && genre.trim().length > 0,
-      ))];
+      save.genres = [
+        ...new Set(
+          value.genres.filter(
+            (genre: unknown): genre is string => typeof genre === 'string' && genre.trim().length > 0,
+          ),
+        ),
+      ];
     }
 
     const records: [string, SongRecord][] = [];
     for (const [key, entry] of Object.entries(objectOrEmpty(value.records))) {
       const difficulty = key.slice(key.lastIndexOf(':') + 1);
       if (!key.includes(':') || !Object.hasOwn(DIFFICULTY_FACTOR, difficulty) || !isObject(entry)) continue;
-      records.push([key, {
-        score: nonnegative(entry.score),
-        stars: Math.min(6, nonnegative(entry.stars)),
-        grade: GRADES.find(grade => grade === entry.grade) ?? 'F',
-        rating: Math.min(100, nonnegative(entry.rating)),
-        fullCombo: entry.fullCombo === true,
-        plays: nonnegative(entry.plays),
-        bestCombo: nonnegative(entry.bestCombo),
-      }]);
+      records.push([
+        key,
+        {
+          score: nonnegative(entry.score),
+          stars: Math.min(6, nonnegative(entry.stars)),
+          grade: GRADES.find(grade => grade === entry.grade) ?? 'F',
+          rating: Math.min(100, nonnegative(entry.rating)),
+          fullCombo: entry.fullCombo === true,
+          plays: nonnegative(entry.plays),
+          bestCombo: nonnegative(entry.bestCombo),
+        },
+      ]);
     }
     save.records = Object.fromEntries(records);
 
@@ -199,11 +225,26 @@ export function normalizeSave(value: unknown): SaveData {
 export const MAX_LEVEL = 50;
 
 const TITLES = [
-  'Garage rookie', 'Opening act', 'Club regular', 'Riff dealer', 'Headliner',
-  'Shred captain', 'Arena ace', 'Fretboard wizard', 'Rock royalty', 'Living legend', 'Keyboard shredder',
+  'Garage rookie',
+  'Opening act',
+  'Club regular',
+  'Riff dealer',
+  'Headliner',
+  'Shred captain',
+  'Arena ace',
+  'Fretboard wizard',
+  'Rock royalty',
+  'Living legend',
+  'Keyboard shredder',
 ];
 
-export function levelFor(xp: number): { level: number; title: string; current: number; needed: number; progress: number } {
+export function levelFor(xp: number): {
+  level: number;
+  title: string;
+  current: number;
+  needed: number;
+  progress: number;
+} {
   let current = xp === Infinity ? Infinity : nonnegative(xp);
   let level = 1;
   let needed = 300;
@@ -260,7 +301,13 @@ export const UNLOCKS: readonly Unlock[] = [
   { id: 'neon', kind: 'highway', name: 'Neon grid', blurb: 'Light the lanes with a neon grid.', level: 3 },
   { id: 'lava', kind: 'highway', name: 'Molten', blurb: 'Play over glowing lava.', level: 7 },
   { id: 'ice', kind: 'highway', name: 'Glacier', blurb: 'Play on a fretboard cut from ice.', level: 11 },
-  { id: 'synthwave', kind: 'highway', name: 'Sunset drive', blurb: 'Play against a pink and orange sunset.', level: 15 },
+  {
+    id: 'synthwave',
+    kind: 'highway',
+    name: 'Sunset drive',
+    blurb: 'Play against a pink and orange sunset.',
+    level: 15,
+  },
   { id: 'void', kind: 'highway', name: 'Deep space', blurb: 'Play against a field of stars.', level: 20 },
   { id: 'gold', kind: 'highway', name: 'Solid gold', blurb: 'Play on a polished gold fretboard.', level: 30 },
   { id: 'classic', kind: 'gem', name: 'Classic', blurb: 'Play with the original note gems.', level: 1 },
@@ -299,7 +346,12 @@ const ACHIEVEMENT_LIST = [
   { id: 'five-stars', name: 'Five stars', blurb: 'Earn at least five stars on a song.', xp: 50 },
   { id: 'gold-star', name: 'Gold star', blurb: 'Earn six stars on a song.', xp: 150 },
   { id: 's-rank', name: 'S rank', blurb: 'Earn an S or S+ grade on a song.', xp: 50 },
-  { id: 'perfectionist', name: 'Perfectionist', blurb: 'Get a perfect hit on every note in a song with at least 30 notes.', xp: 200 },
+  {
+    id: 'perfectionist',
+    name: 'Perfectionist',
+    blurb: 'Get a perfect hit on every note in a song with at least 30 notes.',
+    xp: 200,
+  },
   { id: 'expert-clear', name: 'Expert clear', blurb: 'Finish a song on expert difficulty.', xp: 100 },
   { id: 'hard-clear', name: 'Hard clear', blurb: 'Finish a song on hard difficulty.', xp: 75 },
   { id: 'sudden-death', name: 'Sudden death', blurb: 'Finish a song with the Sudden death modifier.', xp: 75 },
@@ -324,9 +376,25 @@ const ACHIEVEMENT_LIST = [
   { id: 'party-starter', name: 'Party starter', blurb: 'Play your first party game.', xp: 25 },
   { id: 'duel-winner', name: 'Duel winner', blurb: 'Win your first versus match.', xp: 50 },
   { id: 'coop-clear', name: 'Co-op clear', blurb: 'Finish a co-op song.', xp: 50 },
-  { id: 'stars-50', name: '50 stars', blurb: 'Collect 50 stars across song records, counting up to five per record.', xp: 100 },
-  { id: 'stars-150', name: '150 stars', blurb: 'Collect 150 stars across song records, counting up to five per record.', xp: 250 },
-  { id: 'comeback', name: 'Comeback', blurb: 'Earn at least four stars on hard or expert after missing at least ten notes.', secret: true, xp: 150 },
+  {
+    id: 'stars-50',
+    name: '50 stars',
+    blurb: 'Collect 50 stars across song records, counting up to five per record.',
+    xp: 100,
+  },
+  {
+    id: 'stars-150',
+    name: '150 stars',
+    blurb: 'Collect 150 stars across song records, counting up to five per record.',
+    xp: 250,
+  },
+  {
+    id: 'comeback',
+    name: 'Comeback',
+    blurb: 'Earn at least four stars on hard or expert after missing at least ten notes.',
+    secret: true,
+    xp: 150,
+  },
   { id: 'night-owl', name: 'Night owl', blurb: 'Finish a song between midnight and 4:59 a.m.', secret: true, xp: 50 },
   { id: 'marathon', name: 'Marathon', blurb: 'Play for at least three hours in total.', xp: 150 },
   { id: 'level-10', name: 'Level 10', blurb: 'Reach level 10.', xp: 75 },
@@ -337,7 +405,13 @@ const ACHIEVEMENT_LIST = [
 export const ACHIEVEMENTS: readonly Achievement[] = ACHIEVEMENT_LIST;
 type AchievementId = (typeof ACHIEVEMENT_LIST)[number]['id'];
 
-export type RunExtra = { dateKey: string; hour: number; tourCleared?: number; lessonsPassed?: number; dailyKey?: string };
+export type RunExtra = {
+  dateKey: string;
+  hour: number;
+  tourCleared?: number;
+  lessonsPassed?: number;
+  dailyKey?: string;
+};
 
 export type RunOutcome = {
   save: SaveData;
@@ -370,7 +444,7 @@ function awardAchievements(save: SaveData, run: RunSummary, now: number, extra: 
     'five-stars': clearedSong && run.stars >= 5,
     'gold-star': clearedSong && run.stars === 6,
     's-rank': clearedSong && (run.grade === 'S' || run.grade === 'S+'),
-    'perfectionist': clearedSong && run.totalNotes >= 30 && run.perfects === run.totalNotes,
+    perfectionist: clearedSong && run.totalNotes >= 30 && run.perfects === run.totalNotes,
     'expert-clear': clearedSong && run.difficulty === 'expert',
     'hard-clear': clearedSong && run.difficulty === 'hard',
     'sudden-death': clearedSong && run.mods.includes('sudden'),
@@ -397,9 +471,10 @@ function awardAchievements(save: SaveData, run: RunSummary, now: number, extra: 
     'coop-clear': totals.coopClears >= 1,
     'stars-50': stars >= 50,
     'stars-150': stars >= 150,
-    'comeback': clearedSong && (run.difficulty === 'hard' || run.difficulty === 'expert') && run.misses >= 10 && run.stars >= 4,
+    comeback:
+      clearedSong && (run.difficulty === 'hard' || run.difficulty === 'expert') && run.misses >= 10 && run.stars >= 4,
     'night-owl': clearedSong && extra.hour >= 0 && extra.hour <= 4,
-    'marathon': totals.playMs >= 3 * 60 * 60 * 1000,
+    marathon: totals.playMs >= 3 * 60 * 60 * 1000,
     'level-10': 10,
     'level-25': 25,
     'level-50': 50,
@@ -410,9 +485,7 @@ function awardAchievements(save: SaveData, run: RunSummary, now: number, extra: 
     if (Object.hasOwn(save.achievements, achievement.id)) continue;
     // Check level achievements last so XP from earlier awards can unlock them on this run.
     const requirement = requirements[achievement.id];
-    const qualifies = typeof requirement === 'number'
-      ? levelFor(save.xp + xp.total).level >= requirement
-      : requirement;
+    const qualifies = typeof requirement === 'number' ? levelFor(save.xp + xp.total).level >= requirement : requirement;
     if (!qualifies) continue;
 
     save.achievements[achievement.id] = now;

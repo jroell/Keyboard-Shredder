@@ -14,8 +14,14 @@ export type PlayerSetup = {
 };
 
 export type Match = {
-  startAt: number | null; ready: boolean; ampCharge: number; boostEndMs: number | null; combo: number;
-  onReady: () => Promise<void>; onInput: (input: LaneInput) => void; onBoost: (timeMs: number) => void;
+  startAt: number | null;
+  ready: boolean;
+  ampCharge: number;
+  boostEndMs: number | null;
+  combo: number;
+  onReady: () => Promise<void>;
+  onInput: (input: LaneInput) => void;
+  onBoost: (timeMs: number) => void;
 };
 
 export type SessionState = 'ready' | 'starting' | 'playing' | 'paused' | 'finished' | 'failed';
@@ -31,7 +37,14 @@ export type InputLog = { inputs: [number, number, number][]; boosts: number[] };
 type BotState = { cursor: number; releases: { lane: number; at: number }[]; jitter: number; skip: boolean };
 
 /** Plays a highway for the attract screen, party fill-ins and automated checks. */
-export function botStep(scoring: Scoring, events: SongEvent[], state: BotState, timeMs: number, skill: number, onPress?: (lane: number) => void) {
+export function botStep(
+  scoring: Scoring,
+  events: SongEvent[],
+  state: BotState,
+  timeMs: number,
+  skill: number,
+  onPress?: (lane: number) => void,
+) {
   for (let i = state.releases.length - 1; i >= 0; i--) {
     if (state.releases[i].at <= timeMs) {
       scoring.release(state.releases[i].lane, state.releases[i].at);
@@ -98,34 +111,50 @@ export class GameSession {
   /** Real time of the first and last correct key in wait mode, for an honest words-per-minute figure. */
   firstKeyAt = 0;
   lastKeyAt = 0;
-  private stamp() { const now = performance.now(); if (!this.firstKeyAt) this.firstKeyAt = now; this.lastKeyAt = now; }
+  private stamp() {
+    const now = performance.now();
+    if (!this.firstKeyAt) this.firstKeyAt = now;
+    this.lastKeyAt = now;
+  }
   private waitCursor = 0;
   /** Lanes the learner was meant to press when they hit a wrong key, for the weak-key report. */
   readonly confused: number[] = [];
   private lastFrame = 0;
 
-  constructor(readonly options: {
-    chart: Chart; audio: ArrayBuffer; leadAudio?: ArrayBuffer; players: PlayerSetup[];
-    calibration: number; canFail: boolean; sudden: boolean; musicVolume: number;
-    /** Keep the lead guitar audible without hits (typing and party modes). */
-    openLead?: boolean;
-    /** Keys that count as a wrong press without belonging to a lane (other letters in a typing lesson). */
-    strayCodes?: ReadonlySet<string>;
-    /** Play only this part of the song, for section practice. */
-    range?: { startMs: number; endMs: number };
-    /** Playback speed, 1 by default. */
-    rate?: number;
-    match?: () => Match | undefined;
-    onEvent: (event: SessionEvent) => void;
-    sharedContext?: () => AudioContext;
-  }) {
+  constructor(
+    readonly options: {
+      chart: Chart;
+      audio: ArrayBuffer;
+      leadAudio?: ArrayBuffer;
+      players: PlayerSetup[];
+      calibration: number;
+      canFail: boolean;
+      sudden: boolean;
+      musicVolume: number;
+      /** Keep the lead guitar audible without hits (typing and party modes). */
+      openLead?: boolean;
+      /** Keys that count as a wrong press without belonging to a lane (other letters in a typing lesson). */
+      strayCodes?: ReadonlySet<string>;
+      /** Play only this part of the song, for section practice. */
+      range?: { startMs: number; endMs: number };
+      /** Playback speed, 1 by default. */
+      rate?: number;
+      match?: () => Match | undefined;
+      onEvent: (event: SessionEvent) => void;
+      sharedContext?: () => AudioContext;
+    },
+  ) {
     const { chart, players } = options;
     this.calibration = options.calibration;
     this.beatMs = Math.max(260, Math.min(850, 60_000 / chart.bpm));
     const tap = Math.max(460, Math.min(800, 60_000 / chart.bpm));
     const lead = players[0].events;
-    lead.forEach((event, index) => this.leadEnds.set(event.id,
-      Math.min(event.timeMs + (event.durationMs || tap), lead[index + 1]?.timeMs ?? chart.durationMs)));
+    lead.forEach((event, index) =>
+      this.leadEnds.set(
+        event.id,
+        Math.min(event.timeMs + (event.durationMs || tap), lead[index + 1]?.timeMs ?? chart.durationMs),
+      ),
+    );
     players.forEach((player, index) => {
       player.keys.forEach((code, lane) => this.touchKeys.set(code, { player: index, lane }));
       if (player.boostKey) this.boostKeys.set(player.boostKey, index);
@@ -134,7 +163,9 @@ export class GameSession {
     this.resetScoring();
   }
 
-  private match() { return this.options.match?.(); }
+  private match() {
+    return this.options.match?.();
+  }
 
   private resetScoring() {
     this.options.players.forEach((player, index) => {
@@ -170,8 +201,13 @@ export class GameSession {
     const solo = this.options.players.length === 1;
     if (!solo) return;
     if (this.options.sudden && event.type === 'miss') this.fail(player);
-    else if (this.options.canFail && scoring.crowd <= 0 && scoring.hits + scoring.misses >= 12 &&
-      (event.type === 'miss' || event.type === 'wrong')) this.fail(player);
+    else if (
+      this.options.canFail &&
+      scoring.crowd <= 0 &&
+      scoring.hits + scoring.misses >= 12 &&
+      (event.type === 'miss' || event.type === 'wrong')
+    )
+      this.fail(player);
   }
 
   private fail(player: number) {
@@ -182,7 +218,9 @@ export class GameSession {
     this.setState('failed');
   }
 
-  get audioContext() { return this.context; }
+  get audioContext() {
+    return this.context;
+  }
 
   setMusicVolume(volume: number) {
     if (this.musicGain && this.context) this.musicGain.gain.setTargetAtTime(volume, this.context.currentTime, 0.05);
@@ -197,12 +235,16 @@ export class GameSession {
     try {
       if (!this.context) this.context = this.options.sharedContext?.() ?? new AudioContext();
       const ctx = this.context;
-      if (ctx.state !== 'running') await withAudioDeadline(ctx.resume(), 'Audio did not start. Press Play to try again.');
+      if (ctx.state !== 'running')
+        await withAudioDeadline(ctx.resume(), 'Audio did not start. Press Play to try again.');
       if (!this.transport) {
-        const [decoded, lead] = await withAudioDeadline(Promise.all([
-          ctx.decodeAudioData(this.options.audio.slice(0)),
-          this.options.leadAudio && ctx.decodeAudioData(this.options.leadAudio.slice(0)),
-        ]), 'Audio could not be decoded. Press Play to try again.');
+        const [decoded, lead] = await withAudioDeadline(
+          Promise.all([
+            ctx.decodeAudioData(this.options.audio.slice(0)),
+            this.options.leadAudio && ctx.decodeAudioData(this.options.leadAudio.slice(0)),
+          ]),
+          'Audio could not be decoded. Press Play to try again.',
+        );
         this.musicGain = ctx.createGain();
         this.musicGain.gain.value = this.options.musicVolume;
         this.musicGain.connect(ctx.destination);
@@ -220,10 +262,19 @@ export class GameSession {
         this.setState(previous === 'starting' ? 'ready' : previous);
         return;
       }
-      await this.transport.start(this.offset, this.beatMs * leadBeats / (this.options.rate ?? 1), match?.startAt ?? undefined);
+      await this.transport.start(
+        this.offset,
+        (this.beatMs * leadBeats) / (this.options.rate ?? 1),
+        match?.startAt ?? undefined,
+      );
       if (this.options.openLead) this.transport.openLead();
       if (match && this.transport.timeMs() >= 150) {
-        this.scorings[0].rejoin(this.transport.timeMs() - this.calibration, match.combo, match.ampCharge, match.boostEndMs);
+        this.scorings[0].rejoin(
+          this.transport.timeMs() - this.calibration,
+          match.combo,
+          match.ampCharge,
+          match.boostEndMs,
+        );
       }
       this.lastAudioTime = ctx.currentTime;
       this.lastAudioUpdate = performance.now();
@@ -233,7 +284,8 @@ export class GameSession {
     } catch (reason) {
       this.transport?.stop();
       this.transport = null;
-      if (this.context && this.context.state !== 'closed' && !this.options.sharedContext) void this.context.close().catch(() => {});
+      if (this.context && this.context.state !== 'closed' && !this.options.sharedContext)
+        void this.context.close().catch(() => {});
       this.context = null;
       // A finished attempt must not be announced twice, so a failed restart goes back to a clean ready state.
       if (previous === 'finished' || previous === 'failed') {
@@ -241,7 +293,10 @@ export class GameSession {
         this.offset = this.options.range?.startMs ?? 0;
         this.setState('ready');
       } else this.setState(previous === 'starting' ? 'ready' : previous);
-      this.options.onEvent({ type: 'error', message: reason instanceof Error ? reason.message : 'Audio could not start.' });
+      this.options.onEvent({
+        type: 'error',
+        message: reason instanceof Error ? reason.message : 'Audio could not start.',
+      });
     } finally {
       this.pending = false;
     }
@@ -254,9 +309,15 @@ export class GameSession {
     return this.transport && this.state === 'playing' ? this.transport.timeMs() : this.offset;
   }
   /** Chart time after the player's timing offset. */
-  time() { return this.rawTime() - this.calibration; }
-  get durationMs() { return this.transport ? this.transport.buffer.duration * 1000 : this.options.chart.durationMs; }
-  get counting() { return this.state === 'playing' && this.rawTime() < this.offset; }
+  time() {
+    return this.rawTime() - this.calibration;
+  }
+  get durationMs() {
+    return this.transport ? this.transport.buffer.duration * 1000 : this.options.chart.durationMs;
+  }
+  get counting() {
+    return this.state === 'playing' && this.rawTime() < this.offset;
+  }
 
   private sound(event: SongEvent, start = event.timeMs) {
     if (!this.transport || this.options.openLead) return;
@@ -269,8 +330,9 @@ export class GameSession {
 
   private soundHeldSustain(start: number) {
     const scoring = this.scorings[0];
-    const held = [...scoring.sustaining.values()].find(event =>
-      event !== this.leadEvent && event.lanes.every(lane => scoring.held.has(lane)));
+    const held = [...scoring.sustaining.values()].find(
+      event => event !== this.leadEvent && event.lanes.every(lane => scoring.held.has(lane)),
+    );
     if (held) this.sound(held, start);
   }
 
@@ -287,7 +349,8 @@ export class GameSession {
       }
       return;
     }
-    if (!this.holding) this.offset = Math.min(playback.buffer.duration * 1000 - 1, Math.max(this.offset, playback.timeMs()));
+    if (!this.holding)
+      this.offset = Math.min(playback.buffer.duration * 1000 - 1, Math.max(this.offset, playback.timeMs()));
     this.holding = null;
     playback.stop();
     for (const scoring of this.scorings) scoring.pause(this.offset - this.calibration);
@@ -309,7 +372,12 @@ export class GameSession {
     if (!down) {
       scoring.release(lane, timeMs);
       this.log(player, [lane, 0, timeMs]);
-      if (lead && this.leadEvent?.durationMs && this.leadEvent.lanes.includes(lane) && inputTime < this.leadEnds.get(this.leadEvent.id)!) {
+      if (
+        lead &&
+        this.leadEvent?.durationMs &&
+        this.leadEvent.lanes.includes(lane) &&
+        inputTime < this.leadEnds.get(this.leadEvent.id)!
+      ) {
         if (!this.options.openLead) playback.muteLead();
         this.leadEvent = undefined;
       }
@@ -335,7 +403,10 @@ export class GameSession {
     const inputTime = this.transport.inputTimeMs(timestamp);
     if (inputTime < this.offset) return;
     // A boost is logged after any input already logged at the same instant, because the replay runs ties boost first.
-    const timeMs = Math.max(Math.round((inputTime - this.calibration) * 10) / 10, player === 0 ? this.lastLogged + 0.1 : -Infinity);
+    const timeMs = Math.max(
+      Math.round((inputTime - this.calibration) * 10) / 10,
+      player === 0 ? this.lastLogged + 0.1 : -Infinity,
+    );
     if (this.scorings[player].activateBoost(timeMs)) {
       this.logs[player].boosts.push(Math.round(timeMs * 10) / 10);
       this.match()?.onBoost(timeMs);
@@ -360,7 +431,10 @@ export class GameSession {
       if (scoring.consumed.has(event.id)) continue;
       const fits = event.lanes.every(lane => held.includes(lane)) && Math.max(...event.lanes) === top;
       const delta = Math.abs(event.timeMs - timeMs);
-      if (fits && delta < distance) { best = event; distance = delta; }
+      if (fits && delta < distance) {
+        best = event;
+        distance = delta;
+      }
     }
     return best ? [...best.lanes] : [top];
   }
@@ -395,14 +469,28 @@ export class GameSession {
         scoring.release(target.lane, waited.timeMs + 1);
         this.stamp();
         this.holding = null;
-        void this.transport.start(this.offset, 0).then(() => { if (this.options.openLead) this.transport?.openLead(); }).catch(() => {});
+        void this.transport
+          .start(this.offset, 0)
+          .then(() => {
+            if (this.options.openLead) this.transport?.openLead();
+          })
+          .catch(() => {});
         return true;
       }
-      if (shifted || plain || this.options.strayCodes?.has(event.code)) { scoring.stray(waited.timeMs); this.confused.push(waited.lanes[0]); return true; }
+      if (shifted || plain || this.options.strayCodes?.has(event.code)) {
+        scoring.stray(waited.timeMs);
+        this.confused.push(waited.lanes[0]);
+        return true;
+      }
       return false;
     }
     // The last half second of the count-in already accepts the first letter, so an eager start is not lost.
-    if (this.wait && this.transport && !event.repeat && this.transport.inputTimeMs(event.timeStamp) >= this.offset - 500) {
+    if (
+      this.wait &&
+      this.transport &&
+      !event.repeat &&
+      this.transport.inputTimeMs(event.timeStamp) >= this.offset - 500
+    ) {
       // A quick typist may run ahead of the song: the next letter counts as soon as it is typed.
       const scoring = this.scorings[0];
       const events = this.options.players[0].events;
@@ -415,7 +503,10 @@ export class GameSession {
           scoring.press(target.lane, upcoming.timeMs);
           scoring.release(target.lane, upcoming.timeMs + 1);
           this.stamp();
-        } else { scoring.stray(this.transport.inputTimeMs(event.timeStamp) - this.calibration); this.confused.push(upcoming.lanes[0]); }
+        } else {
+          scoring.stray(this.transport.inputTimeMs(event.timeStamp) - this.calibration);
+          this.confused.push(upcoming.lanes[0]);
+        }
         return true;
       }
     }
@@ -449,7 +540,8 @@ export class GameSession {
     if (this.holding) return;
     for (const id of [event.code, `Shift+${event.code}`]) {
       const target = this.touchKeys.get(id);
-      if (target && this.scorings[target.player].held.has(target.lane)) this.laneInput(target.player, target.lane, false, event.timeStamp);
+      if (target && this.scorings[target.player].held.has(target.lane))
+        this.laneInput(target.player, target.lane, false, event.timeStamp);
     }
   }
 
@@ -466,7 +558,8 @@ export class GameSession {
       return;
     }
     const now = playback.timeMs();
-    if (now >= this.offset && now - this.calibration >= (this.options.players[0].events[0]?.timeMs ?? 0)) this.playedMs += step;
+    if (now >= this.offset && now - this.calibration >= (this.options.players[0].events[0]?.timeMs ?? 0))
+      this.playedMs += step;
     if (this.wait && now >= this.offset) {
       const events = this.options.players[0].events;
       const scoring = this.scorings[0];
@@ -498,7 +591,8 @@ export class GameSession {
       this.context = null;
       const match = this.match();
       if (match) {
-        for (const lane of this.scorings[0].held) match.onInput({ lane, down: false, timeMs: Math.max(0, now - this.calibration) });
+        for (const lane of this.scorings[0].held)
+          match.onInput({ lane, down: false, timeMs: Math.max(0, now - this.calibration) });
       }
       this.offset = match ? 0 : Math.max(this.offset, now);
       for (const scoring of this.scorings) scoring.pause(now - this.calibration);
@@ -507,8 +601,9 @@ export class GameSession {
       return;
     }
     // The count-in plays once per start or resume, never again when a typing lesson picks up after waiting.
-    if (this.introDone) { /* already counted in */ }
-    else if (now < this.offset) {
+    if (this.introDone) {
+      /* already counted in */
+    } else if (now < this.offset) {
       const beat = Math.ceil((this.offset - now) / this.beatMs);
       if (beat !== this.countBeat) {
         this.countBeat = beat;
@@ -526,7 +621,12 @@ export class GameSession {
       // Checked during the count-in too, so both players see the same numbers.
       if (expected > -this.beatMs * 4 && Math.abs(expected - now) > 110) {
         this.lastSync = clock;
-        void playback.start(0, 0, match.startAt).then(() => { if (this.options.openLead) playback.openLead(); }).catch(() => {});
+        void playback
+          .start(0, 0, match.startAt)
+          .then(() => {
+            if (this.options.openLead) playback.openLead();
+          })
+          .catch(() => {});
         return;
       }
     }
@@ -534,8 +634,9 @@ export class GameSession {
     if (now >= this.offset) {
       this.options.players.forEach((player, index) => {
         if (player.bot !== undefined) {
-          botStep(this.scorings[index], player.events, this.bots[index], chartTime, player.bot,
-            lane => this.options.onEvent({ type: 'press', player: index, lane }));
+          botStep(this.scorings[index], player.events, this.bots[index], chartTime, player.bot, lane =>
+            this.options.onEvent({ type: 'press', player: index, lane }),
+          );
         }
         this.scorings[index].tick(chartTime);
       });
@@ -553,7 +654,8 @@ export class GameSession {
     this.disposed = true;
     this.transport?.stop();
     this.transport = null;
-    if (this.context && this.context.state !== 'closed' && !this.options.sharedContext) void this.context.close().catch(() => {});
+    if (this.context && this.context.state !== 'closed' && !this.options.sharedContext)
+      void this.context.close().catch(() => {});
     this.context = null;
   }
 }

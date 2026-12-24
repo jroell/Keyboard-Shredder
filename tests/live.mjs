@@ -17,7 +17,8 @@ function run(args, env = process.env) {
 const usage = async () => {
   try {
     const response = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
-      headers: { 'xi-api-key': key }, signal: AbortSignal.timeout(7_000),
+      headers: { 'xi-api-key': key },
+      signal: AbortSignal.timeout(7_000),
     });
     return response.ok ? (await response.json()).character_count : undefined;
   } catch {
@@ -27,7 +28,9 @@ const usage = async () => {
 const before = await usage();
 run(['run', 'build']);
 run(['exec', 'playwright', 'test'], {
-  ...process.env, ELEVENLABS_API_KEY: key, LIVE_MUSIC_SECONDS: seconds,
+  ...process.env,
+  ELEVENLABS_API_KEY: key,
+  LIVE_MUSIC_SECONDS: seconds,
 });
 const after = await usage();
 if (typeof before === 'number' && typeof after === 'number') {

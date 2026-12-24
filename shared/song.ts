@@ -11,9 +11,17 @@ export type Chart = {
 };
 export type SongCredit = { artist: string; license: string; licenseUrl: string; source: string };
 export type Song = {
-  id: string; title: string; prompt: string; model: string; genre?: string; hasStemMix?: boolean; credit?: SongCredit; durationMs: number;
+  id: string;
+  title: string;
+  prompt: string;
+  model: string;
+  genre?: string;
+  hasStemMix?: boolean;
+  credit?: SongCredit;
+  durationMs: number;
   /** 1 (relaxed) to 5 (frantic), from how many notes per second the chart has. */
-  intensity?: number; bpm?: number;
+  intensity?: number;
+  bpm?: number;
 };
 type Stage = 'queued' | 'composing' | 'charting' | 'ready' | 'failed';
 export type Job = { id: string; stage: Stage; error?: string; canRetryChart?: boolean };

@@ -4,8 +4,21 @@ import { test } from 'node:test';
 import { notesFor } from '../shared/difficulty';
 import type { Chart, Difficulty } from '../shared/song';
 import {
-  ALL_TYPING_KEYS, SHIFT_TYPING_KEYS, baseKey, SENTENCES, TYPING_LESSONS, WORDS, buildTypingChart, charFor, codeFor,
-  keyInfo, lessonStatus, mergeKeyStats, typingStars, weakestKeys, wpm,
+  ALL_TYPING_KEYS,
+  SHIFT_TYPING_KEYS,
+  baseKey,
+  SENTENCES,
+  TYPING_LESSONS,
+  WORDS,
+  buildTypingChart,
+  charFor,
+  codeFor,
+  keyInfo,
+  lessonStatus,
+  mergeKeyStats,
+  typingStars,
+  weakestKeys,
+  wpm,
 } from '../shared/typing';
 import type { KeyStats, TypingOptions } from '../shared/typing';
 import { catalogTracks } from '../backend/catalog-data';
@@ -18,7 +31,10 @@ test('Every lesson has a unique ID, a catalog song, and all the keys it introduc
   assert.equal(new Set(TYPING_LESSONS.map(lesson => lesson.id)).size, TYPING_LESSONS.length);
   for (const lesson of TYPING_LESSONS) {
     assert.ok(songIds.has(lesson.songId), lesson.id);
-    assert.ok(lesson.newKeys.every(code => lesson.keys.includes(code)), lesson.id);
+    assert.ok(
+      lesson.newKeys.every(code => lesson.keys.includes(code)),
+      lesson.id,
+    );
   }
 });
 
@@ -84,30 +100,56 @@ test('The sentence bank contains at least 45 distinct lowercase sentences of 5 t
 test('Each difficulty keeps letters at least its minimum gap in milliseconds apart.', () => {
   const gaps: Record<Difficulty, number> = { beginner: 420, easy: 300, medium: 220, hard: 170, expert: 130 };
   const events = [0, 129, 130, 169, 170, 219, 220, 299, 300, 419, 420, 638, 900].map((timeMs, index) => ({
-    id: String(index), timeMs, lanes: [0, 1], durationMs: 500,
+    id: String(index),
+    timeMs,
+    lanes: [0, 1],
+    durationMs: 500,
   }));
-  const denseChart: Chart = { ...chart, beatsMs: [], downbeatsMs: [], events: { normal: events, hard: events, easy: events } };
+  const denseChart: Chart = {
+    ...chart,
+    beatsMs: [],
+    downbeatsMs: [],
+    events: { normal: events, hard: events, easy: events },
+  };
   for (const [difficulty, gap] of Object.entries(gaps) as [Difficulty, number][]) {
     const result = buildTypingChart(denseChart, { ...TYPING_LESSONS[0], difficulty, seed: 7 });
     const expected: number[] = [];
     for (const note of notesFor(denseChart, difficulty)) {
       if (note.timeMs - (expected.at(-1) ?? -Infinity) >= gap) expected.push(note.timeMs);
     }
-    assert.deepEqual(result.events.map(event => event.timeMs), expected, difficulty);
+    assert.deepEqual(
+      result.events.map(event => event.timeMs),
+      expected,
+      difficulty,
+    );
   }
 });
 
 test('A song with a four second rest still gives one letter per 500 ms beat through the rest.', () => {
   const notes = [0, 500, 5000, 5500].map((timeMs, index) => ({ id: String(index), timeMs, lanes: [0], durationMs: 0 }));
   const beatsMs = Array.from({ length: 13 }, (_, index) => index * 500);
-  const quiet: Chart = { version: 1, durationMs: 7000, bpm: 120, beatsMs, downbeatsMs: [0, 2000, 4000, 6000], events: { normal: notes, hard: notes, easy: notes } };
-  const times = buildTypingChart(quiet, { ...TYPING_LESSONS[0], difficulty: 'easy', seed: 3 }).events.map(event => event.timeMs);
+  const quiet: Chart = {
+    version: 1,
+    durationMs: 7000,
+    bpm: 120,
+    beatsMs,
+    downbeatsMs: [0, 2000, 4000, 6000],
+    events: { normal: notes, hard: notes, easy: notes },
+  };
+  const times = buildTypingChart(quiet, { ...TYPING_LESSONS[0], difficulty: 'easy', seed: 3 }).events.map(
+    event => event.timeMs,
+  );
   assert.deepEqual(times, beatsMs);
 });
 
 test('Drills avoid triples across groups and fall back to drills when too few words are typeable.', () => {
   const options: TypingOptions = {
-    kind: 'drill', difficulty: 'easy', keys: ['KeyF', 'KeyJ'], newKeys: ['KeyF'], focus: ['KeyF'], seed: 15,
+    kind: 'drill',
+    difficulty: 'easy',
+    keys: ['KeyF', 'KeyJ'],
+    newKeys: ['KeyF'],
+    focus: ['KeyF'],
+    seed: 15,
   };
   const drill = buildTypingChart(chart, options);
   assert.match(drill.text, /^[fj]+$/);
@@ -118,7 +160,12 @@ test('Drills avoid triples across groups and fall back to drills when too few wo
 });
 
 test('Sentence charts start with a whole sentence and fill short charts with typeable text.', () => {
-  const options: TypingOptions = { kind: 'sentences', difficulty: 'hard', keys: ALL_TYPING_KEYS.filter(code => code.startsWith('Key')), seed: 12 };
+  const options: TypingOptions = {
+    kind: 'sentences',
+    difficulty: 'hard',
+    keys: ALL_TYPING_KEYS.filter(code => code.startsWith('Key')),
+    seed: 12,
+  };
   const result = buildTypingChart(chart, options);
   assert.ok(SENTENCES.some(sentence => result.text === sentence || result.text.startsWith(sentence + ' ')));
   const shortChart = { ...chart, events: { ...chart.events, normal: chart.events.normal.slice(0, 4) } };
@@ -183,9 +230,12 @@ test('Merging key statistics adds counts and timing without sharing the original
 
 test('Key metadata uses physical rows, columns, fingers, and hands.', () => {
   const samples = [
-    ['Digit1', 0, 0, 'L-pinky', 'L'], ['KeyF', 2, 3, 'L-index', 'L'],
-    ['KeyH', 2, 5, 'R-index', 'R'], ['KeyI', 1, 7, 'R-middle', 'R'],
-    ['Period', 3, 8, 'R-ring', 'R'], ['BracketRight', 1, 9, 'R-pinky', 'R'],
+    ['Digit1', 0, 0, 'L-pinky', 'L'],
+    ['KeyF', 2, 3, 'L-index', 'L'],
+    ['KeyH', 2, 5, 'R-index', 'R'],
+    ['KeyI', 1, 7, 'R-middle', 'R'],
+    ['Period', 3, 8, 'R-ring', 'R'],
+    ['BracketRight', 1, 9, 'R-pinky', 'R'],
     ['Space', 4, 4.5, 'thumb', 'both'],
   ] as const;
   for (const [code, row, column, finger, hand] of samples) {
@@ -196,7 +246,10 @@ test('Key metadata uses physical rows, columns, fingers, and hands.', () => {
   assert.equal(codeFor('a'), 'KeyA');
   assert.equal(codeFor('A'), 'Shift+KeyA');
   assert.equal(codeFor('?'), 'Shift+Slash');
-  assert.deepEqual([keyInfo('Shift+KeyA')!.finger, keyInfo('Shift+KeyA')!.column, baseKey('Shift+KeyA')], ['L-pinky', 0, 'KeyA']);
+  assert.deepEqual(
+    [keyInfo('Shift+KeyA')!.finger, keyInfo('Shift+KeyA')!.column, baseKey('Shift+KeyA')],
+    ['L-pinky', 0, 'KeyA'],
+  );
   assert.equal(codeFor('ab'), undefined);
   assert.equal(keyInfo('Enter'), undefined);
 });
@@ -215,6 +268,30 @@ test('The proper sentences lesson starts each sentence with a capital, ends it w
 test('The Vim lesson drills real motions such as hjkl, gg and wb instead of random letters.', () => {
   const lesson = TYPING_LESSONS.find(item => item.id === 'vim-moves')!;
   const { words } = buildTypingChart(chart, { ...lesson, seed: 4 });
-  const known = new Set(['hjkl', 'jjj', 'kkk', 'hhh', 'lll', 'jk', 'kj', 'hl', 'lh', 'www', 'bbb', 'wb', 'bw', 'eee', 'we', 'gg', 'ge', 'jjkk', 'hhll', 'wwbb', 'ggjj', 'lwe', 'kbh']);
+  const known = new Set([
+    'hjkl',
+    'jjj',
+    'kkk',
+    'hhh',
+    'lll',
+    'jk',
+    'kj',
+    'hl',
+    'lh',
+    'www',
+    'bbb',
+    'wb',
+    'bw',
+    'eee',
+    'we',
+    'gg',
+    'ge',
+    'jjkk',
+    'hhll',
+    'wwbb',
+    'ggjj',
+    'lwe',
+    'kbh',
+  ]);
   assert.ok(words.filter(word => known.has(word.text)).length >= words.length - 2);
 });

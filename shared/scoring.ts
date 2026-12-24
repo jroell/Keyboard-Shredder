@@ -7,7 +7,18 @@ const GREAT_MS = 80;
 const POINTS = { Perfect: 100, Great: 75, Good: 50, sustain: 30 } as const;
 export const BOOST_MS = 8000;
 export type ScoreEvent =
-  | { type: 'hit'; judgement: 'Perfect' | 'Great' | 'Good'; event: SongEvent; lanes: number[]; offsetMs: number; points: number; combo: number; multiplier: number; boosted: boolean; timeMs: number }
+  | {
+      type: 'hit';
+      judgement: 'Perfect' | 'Great' | 'Good';
+      event: SongEvent;
+      lanes: number[];
+      offsetMs: number;
+      points: number;
+      combo: number;
+      multiplier: number;
+      boosted: boolean;
+      timeMs: number;
+    }
   | { type: 'miss'; event: SongEvent; lanes: number[]; brokeCombo: number; timeMs: number }
   | { type: 'wrong'; lanes: number[]; brokeCombo: number; timeMs: number }
   | { type: 'drop'; event: SongEvent; lanes: number[]; brokeCombo: number; timeMs: number }
@@ -42,7 +53,9 @@ export class Scoring {
   crowd = 50;
   private boostUntil = -Infinity;
 
-  get boostEndMs() { return Number.isFinite(this.boostUntil) ? this.boostUntil : null; }
+  get boostEndMs() {
+    return Number.isFinite(this.boostUntil) ? this.boostUntil : null;
+  }
 
   rejoin(timeMs: number, combo: number, ampCharge: number, boostEndMs: number | null) {
     while (this.cursor < this.events.length && this.events[this.cursor].timeMs < timeMs - this.windowMs) {
@@ -53,8 +66,12 @@ export class Scoring {
     this.boostUntil = boostEndMs ?? -Infinity;
   }
 
-  boosting(timeMs: number) { return timeMs < this.boostUntil; }
-  boostRemaining(timeMs: number) { return Math.max(0, this.boostUntil - timeMs); }
+  boosting(timeMs: number) {
+    return timeMs < this.boostUntil;
+  }
+  boostRemaining(timeMs: number) {
+    return Math.max(0, this.boostUntil - timeMs);
+  }
 
   activateBoost(timeMs: number) {
     if (timeMs < 0 || this.ampCharge < 100 || this.boosting(timeMs)) return false;
@@ -74,25 +91,37 @@ export class Scoring {
     return this.feedback?.judgement ?? null;
   }
   get tally(): Tally {
-    return { perfects: this.perfects, greats: this.greats, goods: this.goods, misses: this.misses,
-      wrongKeys: this.wrongKeys, total: this.events.length, bestCombo: this.bestCombo };
+    return {
+      perfects: this.perfects,
+      greats: this.greats,
+      goods: this.goods,
+      misses: this.misses,
+      wrongKeys: this.wrongKeys,
+      total: this.events.length,
+      bestCombo: this.bestCombo,
+    };
   }
   /** 0 to 100 over the whole chart. */
-  get rating() { return ratingFor(this.tally); }
+  get rating() {
+    return ratingFor(this.tally);
+  }
   /** 0 to 100 over the notes judged so far. */
   get liveRating() {
     return ratingFor({ ...this.tally, total: this.hits + this.misses });
   }
   get accuracy() {
     const attempts = this.hits + this.misses + this.wrongKeys;
-    return attempts ? Math.round(this.hits * 100 / attempts) : 0;
+    return attempts ? Math.round((this.hits * 100) / attempts) : 0;
   }
 
   private regripUntil = -Infinity;
   private cursor = 0;
   private chord: { event: SongEvent; lanes: Set<number>; firstMs: number; offsetMs: number } | null = null;
 
-  constructor(readonly events: SongEvent[], readonly windowMs = 95) {}
+  constructor(
+    readonly events: SongEvent[],
+    readonly windowMs = 95,
+  ) {}
 
   tick(timeMs: number) {
     if (this.chord && timeMs - this.chord.firstMs > 55) {
@@ -153,12 +182,26 @@ export class Scoring {
     if (boost) this.boostHits++;
     else {
       const before = this.ampCharge;
-      this.ampCharge = Math.min(100, before + (perfect ? 6 : judgement === 'Great' ? 4 : 2.5) + (event.lanes.length > 1 ? 2 : 0));
+      this.ampCharge = Math.min(
+        100,
+        before + (perfect ? 6 : judgement === 'Great' ? 4 : 2.5) + (event.lanes.length > 1 ? 2 : 0),
+      );
       if (before < 100 && this.ampCharge === 100) this.onEvent?.({ type: 'charged', timeMs });
     }
     if (event.durationMs) this.sustaining.set(event.id, event);
     this.feedback = { judgement, offsetMs, lanes: event.lanes, timeMs, points };
-    this.onEvent?.({ type: 'hit', judgement, event, lanes: event.lanes, offsetMs, points, combo: this.combo, multiplier, boosted: boost, timeMs });
+    this.onEvent?.({
+      type: 'hit',
+      judgement,
+      event,
+      lanes: event.lanes,
+      offsetMs,
+      points,
+      combo: this.combo,
+      multiplier,
+      boosted: boost,
+      timeMs,
+    });
     return event;
   }
 

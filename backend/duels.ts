@@ -10,38 +10,97 @@ import type { createProfileStore } from './profiles';
 import type { createJobStore } from './jobs';
 
 type Assets = NonNullable<ReturnType<ReturnType<typeof createJobStore>['assets']>>;
-type Player = { level: Difficulty; uid: string; profile: Profile; socket: string | null; ready: boolean; game: Scoring; lastTime: number; sent: number; window: number };
+type Player = {
+  level: Difficulty;
+  uid: string;
+  profile: Profile;
+  socket: string | null;
+  ready: boolean;
+  game: Scoring;
+  lastTime: number;
+  sent: number;
+  window: number;
+};
 type Room = {
-  id: string; round: string; mode: DuelMode; assets: Assets; chart: Chart; difficulty: Difficulty; players: Player[];
-  phase: Duel['phase']; startAt: number | null; winner: number | null; reason?: string; touched: number; published?: string; rematchBy?: number; pickedBy?: number; suggestion?: { by: number; songId: string };
+  id: string;
+  round: string;
+  mode: DuelMode;
+  assets: Assets;
+  chart: Chart;
+  difficulty: Difficulty;
+  players: Player[];
+  phase: Duel['phase'];
+  startAt: number | null;
+  winner: number | null;
+  reason?: string;
+  touched: number;
+  published?: string;
+  rematchBy?: number;
+  pickedBy?: number;
+  suggestion?: { by: number; songId: string };
   coop?: { progress: TourProgress; targetScore: number; teamPassed: boolean | null };
 };
 
-export function attachDuels(http: HttpServer, authenticate: (token: string) => Promise<string | undefined>,
-  songs: ReturnType<typeof createJobStore>, profiles: ReturnType<typeof createProfileStore>) {
+export function attachDuels(
+  http: HttpServer,
+  authenticate: (token: string) => Promise<string | undefined>,
+  songs: ReturnType<typeof createJobStore>,
+  profiles: ReturnType<typeof createProfileStore>,
+) {
   const io = new Server(http, { transports: ['websocket'], maxHttpBufferSize: 4096 });
   const rooms = new Map<string, Room>();
   const membership = new Map<string, Room>();
   const view = (room: Room): Duel => ({
-    id: room.id, round: room.round, mode: room.mode, coop: coopStage(room), song: publicSong(room.assets.song), difficulty: room.difficulty, phase: room.phase,
+    id: room.id,
+    round: room.round,
+    mode: room.mode,
+    coop: coopStage(room),
+    song: publicSong(room.assets.song),
+    difficulty: room.difficulty,
+    phase: room.phase,
     players: room.players.map((player, slot) => ({
-      slot, profile: player.profile, connected: !!player.socket, ready: player.ready, difficulty: player.level,
+      slot,
+      profile: player.profile,
+      connected: !!player.socket,
+      ready: player.ready,
+      difficulty: player.level,
       // During play the rating covers the notes judged so far, so both players can follow a mixed-difficulty duel.
       rating: room.phase === 'playing' ? player.game.liveRating : player.game.rating,
-      score: player.game.score, combo: player.game.combo, ampCharge: player.game.ampCharge, boostEndMs: player.game.boostEndMs, accuracy: player.game.accuracy,
+      score: player.game.score,
+      combo: player.game.combo,
+      ampCharge: player.game.ampCharge,
+      boostEndMs: player.game.boostEndMs,
+      accuracy: player.game.accuracy,
       frets: [...player.game.held],
-      strike: player.game.feedback && Date.now() - (room.startAt ?? 0) - player.game.feedback.timeMs < 500
-        ? { lanes: player.game.feedback.lanes, missed: player.game.feedback.offsetMs === undefined } : null,
-      hits: player.game.hits, bestCombo: player.game.bestCombo,
+      strike:
+        player.game.feedback && Date.now() - (room.startAt ?? 0) - player.game.feedback.timeMs < 500
+          ? { lanes: player.game.feedback.lanes, missed: player.game.feedback.offsetMs === undefined }
+          : null,
+      hits: player.game.hits,
+      bestCombo: player.game.bestCombo,
     })),
-    host: 0, startAt: room.startAt, winner: room.winner, reason: room.reason, rematchBy: room.phase === 'lobby' ? room.rematchBy : undefined, pickedBy: room.phase === 'lobby' ? room.pickedBy : undefined,
-    suggestion: room.phase === 'finished' && room.suggestion ? { by: room.suggestion.by, songId: room.suggestion.songId, title: songs.assets(room.players[0].uid, room.suggestion.songId)?.song.title ?? '' } : undefined,
+    host: 0,
+    startAt: room.startAt,
+    winner: room.winner,
+    reason: room.reason,
+    rematchBy: room.phase === 'lobby' ? room.rematchBy : undefined,
+    pickedBy: room.phase === 'lobby' ? room.pickedBy : undefined,
+    suggestion:
+      room.phase === 'finished' && room.suggestion
+        ? {
+            by: room.suggestion.by,
+            songId: room.suggestion.songId,
+            title: songs.assets(room.players[0].uid, room.suggestion.songId)?.song.title ?? '',
+          }
+        : undefined,
   });
   function coopStage(room: Room): CoopStage | undefined {
     if (!room.coop) return undefined;
     const currentProgress = room.coop.progress;
-    const next = room.phase === 'finished' && isTourSongCleared(room.assets.song.id, currentProgress)
-      ? tourStart(currentProgress) : null;
+    const next =
+      room.phase === 'finished' && isTourSongCleared(room.assets.song.id, currentProgress)
+        ? tourStart(currentProgress)
+        : null;
     return {
       ...room.coop,
       teamScore: room.players.reduce((total, player) => total + player.game.score, 0),
@@ -62,11 +121,26 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
   // The team target follows the charts the players actually chose.
   const retarget = (room: Room) => {
     if (!room.coop) return;
-    const levels = room.players.length === 2 ? room.players.map(player => player.level) : [room.players[0]?.level ?? room.difficulty, room.players[0]?.level ?? room.difficulty];
-    room.coop.targetScore = levels.reduce((total, level) => total + TOUR_PASS_ACCURACY * notesFor(room.chart, level).length, 0);
+    const levels =
+      room.players.length === 2
+        ? room.players.map(player => player.level)
+        : [room.players[0]?.level ?? room.difficulty, room.players[0]?.level ?? room.difficulty];
+    room.coop.targetScore = levels.reduce(
+      (total, level) => total + TOUR_PASS_ACCURACY * notesFor(room.chart, level).length,
+      0,
+    );
   };
-  const newPlayer = (room: Room, uid: string, socket: string, level: Difficulty = room.difficulty): Player =>
-    ({ level, uid, profile: profiles.get(uid), socket, ready: false, game: game(room.chart, level), lastTime: -Infinity, sent: 0, window: 0 });
+  const newPlayer = (room: Room, uid: string, socket: string, level: Difficulty = room.difficulty): Player => ({
+    level,
+    uid,
+    profile: profiles.get(uid),
+    socket,
+    ready: false,
+    game: game(room.chart, level),
+    lastTime: -Infinity,
+    sent: 0,
+    window: 0,
+  });
 
   function resetRound(room: Room) {
     room.round = randomUUID();
@@ -124,9 +198,12 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     }
     const reject = (ack: (reply: Reply) => void, error: string) => ack({ error });
     // A finished, canceled or abandoned room never blocks a new game. Only a song in progress on another connection does.
-    const busyElsewhere = (room: Room) => room.phase === 'playing' &&
+    const busyElsewhere = (room: Room) =>
+      room.phase === 'playing' &&
       room.players.some(player => player.uid === uid && player.socket && player.socket !== socket.id);
-    socket.on('clock', ack => { if (typeof ack === 'function') ack(Date.now()); });
+    socket.on('clock', ack => {
+      if (typeof ack === 'function') ack(Date.now());
+    });
     socket.on('create-duel', async (input, ack) => {
       if (typeof ack !== 'function') return;
       const previous = membership.get(uid);
@@ -151,8 +228,17 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
         if (!socket.connected || membership.get(uid) !== previous) return reject(ack, 'Leave your current duel first.');
         if (previous) removePlayer(previous, uid);
         const room: Room = {
-          id: randomBytes(12).toString('base64url'), round: randomUUID(), mode, assets, chart, difficulty,
-          players: [], phase: 'lobby', startAt: null, winner: null, touched: Date.now(),
+          id: randomBytes(12).toString('base64url'),
+          round: randomUUID(),
+          mode,
+          assets,
+          chart,
+          difficulty,
+          players: [],
+          phase: 'lobby',
+          startAt: null,
+          winner: null,
+          touched: Date.now(),
           coop: progress && { progress, targetScore: targetFor(chart, difficulty), teamPassed: null },
         };
         room.players.push(newPlayer(room, uid, socket.id));
@@ -164,15 +250,21 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     });
     socket.on('coop-progress', ack => {
       if (typeof ack !== 'function') return;
-      try { ack({ progress: profiles.coopProgress(uid) }); }
-      catch { reject(ack, 'Could not load co-op tour progress.'); }
+      try {
+        ack({ progress: profiles.coopProgress(uid) });
+      } catch {
+        reject(ack, 'Could not load co-op tour progress.');
+      }
     });
     socket.on('advance-coop', async ack => {
       if (typeof ack !== 'function') return;
       const room = current();
       if (!room?.coop || room.players[0].uid !== uid) return reject(ack, 'Only the host can advance the tour.');
-      if (room.phase !== 'finished' || !isTourSongCleared(room.assets.song.id, room.coop.progress) ||
-          !room.players.every(player => player.socket)) {
+      if (
+        room.phase !== 'finished' ||
+        !isTourSongCleared(room.assets.song.id, room.coop.progress) ||
+        !room.players.every(player => player.socket)
+      ) {
         return reject(ack, 'Clear this stage with both players connected before advancing.');
       }
       const next = coopStage(room)?.nextSongId;
@@ -182,7 +274,12 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       if (!assets) return reject(ack, 'That track is unavailable.');
       try {
         const chart = JSON.parse(await assets.chart()) as Chart;
-        if (current() !== room || room.phase !== 'finished' || room.round !== round || !room.players.every(player => player.socket)) {
+        if (
+          current() !== room ||
+          room.phase !== 'finished' ||
+          room.round !== round ||
+          !room.players.every(player => player.socket)
+        ) {
           return reject(ack, 'The room changed. Wait for both players before advancing.');
         }
         room.assets = assets;
@@ -199,7 +296,8 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     socket.on('change-song', async (songId, ack) => {
       if (typeof ack !== 'function') return;
       const room = current();
-      if (!room || room.coop || room.players[0].uid !== uid) return reject(ack, 'Only the host of a duel can change the song.');
+      if (!room || room.coop || room.players[0].uid !== uid)
+        return reject(ack, 'Only the host of a duel can change the song.');
       if (room.phase !== 'finished' || !room.players.every(player => player.socket)) {
         return reject(ack, 'Both players must be connected to change the song.');
       }
@@ -208,7 +306,12 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       if (!assets) return reject(ack, 'That track is unavailable.');
       try {
         const chart = JSON.parse(await assets.chart()) as Chart;
-        if (current() !== room || room.phase !== 'finished' || room.round !== round || !room.players.every(player => player.socket)) {
+        if (
+          current() !== room ||
+          room.phase !== 'finished' ||
+          room.round !== round ||
+          !room.players.every(player => player.socket)
+        ) {
           return reject(ack, 'The room changed. Wait for both players, then try again.');
         }
         room.assets = assets;
@@ -227,7 +330,8 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       if (typeof ack !== 'function') return;
       const room = current();
       if (!room || room.coop || room.phase !== 'finished') return reject(ack, 'Suggest a song after a duel ends.');
-      if (typeof songId !== 'string' || !songs.assets(room.players[0].uid, songId)) return reject(ack, 'That track is unavailable.');
+      if (typeof songId !== 'string' || !songs.assets(room.players[0].uid, songId))
+        return reject(ack, 'That track is unavailable.');
       room.suggestion = { by: room.players.findIndex(player => player.uid === uid), songId };
       ack({});
       publish(room);
@@ -237,10 +341,12 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       const room = typeof id === 'string' ? rooms.get(id) : undefined;
       const previous = membership.get(uid);
       if (!room) return reject(ack, 'This game was not found or has ended.');
-      if (previous && previous !== room && busyElsewhere(previous)) return reject(ack, 'Leave your current duel first.');
+      if (previous && previous !== room && busyElsewhere(previous))
+        return reject(ack, 'Leave your current duel first.');
       const member = room.players.some(player => player.uid === uid);
       // Check the new room has space before giving up the old one.
-      if (!member && (room.phase !== 'lobby' || room.players.length >= 2)) return reject(ack, 'This duel already has two players.');
+      if (!member && (room.phase !== 'lobby' || room.players.length >= 2))
+        return reject(ack, 'This duel already has two players.');
       if (previous && previous !== room) removePlayer(previous, uid);
       if (!member) {
         room.players.push(newPlayer(room, uid, socket.id));
@@ -251,7 +357,8 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     socket.on('duel-level', (level, ack) => {
       if (typeof ack !== 'function') return;
       const room = current();
-      if (!room || room.phase !== 'lobby' || !isDifficulty(level)) return reject(ack, 'Choose a difficulty before the song starts.');
+      if (!room || room.phase !== 'lobby' || !isDifficulty(level))
+        return reject(ack, 'Choose a difficulty before the song starts.');
       const slot = room.players.findIndex(player => player.uid === uid);
       // Each player picks their own chart. Changing it clears ready, so nobody starts on a chart they did not choose.
       room.players[slot] = { ...newPlayer(room, uid, socket.id, level) };
@@ -262,7 +369,8 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     socket.on('duel-ready', (ready, ack) => {
       if (typeof ack !== 'function') return;
       const room = current();
-      if (!room || room.phase !== 'lobby' || typeof ready !== 'boolean') return reject(ack, 'This duel already started.');
+      if (!room || room.phase !== 'lobby' || typeof ready !== 'boolean')
+        return reject(ack, 'This duel already started.');
       room.players.find(player => player.uid === uid)!.ready = ready;
       if (room.players.length === 2 && room.players.every(player => player.ready && player.socket)) {
         room.phase = 'playing';
@@ -279,8 +387,14 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       if (!room || room.phase !== 'playing' || room.startAt === null || !Number.isFinite(timeMs)) return;
       const now = Date.now();
       const elapsed = now - room.startAt;
-      if (elapsed < 0 || elapsed > room.chart.durationMs + 450 || timeMs < 0 ||
-          timeMs > room.chart.durationMs + 250 || Math.abs(timeMs - elapsed) > 500) return;
+      if (
+        elapsed < 0 ||
+        elapsed > room.chart.durationMs + 450 ||
+        timeMs < 0 ||
+        timeMs > room.chart.durationMs + 250 ||
+        Math.abs(timeMs - elapsed) > 500
+      )
+        return;
       const player = room.players.find(candidate => candidate.uid === uid)!;
       if (timeMs < player.lastTime) return;
       if (now - player.window >= 1000) {
@@ -292,7 +406,14 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       return player;
     }
     socket.on('duel-input', (input: LaneInput) => {
-      if (!input || !Number.isInteger(input.lane) || input.lane < 0 || input.lane > 4 || typeof input.down !== 'boolean') return;
+      if (
+        !input ||
+        !Number.isInteger(input.lane) ||
+        input.lane < 0 ||
+        input.lane > 4 ||
+        typeof input.down !== 'boolean'
+      )
+        return;
       const player = playerForInput(input.timeMs);
       if (!player) return;
       if (input.down) player.game.press(input.lane, input.timeMs);
@@ -338,8 +459,9 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
       if (room.phase === 'playing') {
         const elapsed = now - room.startAt!;
         if (elapsed >= room.chart.durationMs + 550) {
-          try { finish(room); }
-          catch (error) {
+          try {
+            finish(room);
+          } catch (error) {
             console.error('Could not save duel', room.id, error);
             room.reason = 'The score is final, but account progress could not be saved.';
           }
@@ -365,7 +487,7 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     if (room.coop) {
       const teamScore = a.score + b.score;
       room.coop.teamPassed = teamScore >= room.coop.targetScore;
-      const accuracy = Math.min(100, Math.floor(teamScore * TOUR_PASS_ACCURACY / room.coop.targetScore));
+      const accuracy = Math.min(100, Math.floor((teamScore * TOUR_PASS_ACCURACY) / room.coop.targetScore));
       room.coop.progress = profiles.recordCoop(room.players[0].uid, room.assets.song.id, accuracy);
       return;
     }
@@ -373,10 +495,16 @@ export function attachDuels(http: HttpServer, authenticate: (token: string) => P
     const mixed = room.players[0].level !== room.players[1].level;
     const [left, right] = mixed ? [a.rating, b.rating] : [a.score, b.score];
     room.winner = left === right ? null : left > right ? 0 : 1;
-    profiles.record(room.round, room.players.map((player, slot) => ({
-      uid: player.uid, win: room.winner === slot, accuracy: player.game.accuracy,
-      bestCombo: player.game.bestCombo, hits: player.game.hits,
-    })));
+    profiles.record(
+      room.round,
+      room.players.map((player, slot) => ({
+        uid: player.uid,
+        win: room.winner === slot,
+        accuracy: player.game.accuracy,
+        bestCombo: player.game.bestCombo,
+        hits: player.game.hits,
+      })),
+    );
     for (const player of room.players) player.profile = profiles.get(player.uid);
   }
 

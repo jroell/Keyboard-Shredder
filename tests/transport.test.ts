@@ -5,7 +5,10 @@ import { Transport } from '../src/lib/transport';
 function clockFixture() {
   const reading = { contextTime: 3, performanceTime: 0 };
   const context = {
-    state: 'running', currentTime: 2, baseLatency: 0.015, outputLatency: 0.025,
+    state: 'running',
+    currentTime: 2,
+    baseLatency: 0.015,
+    outputLatency: 0.025,
     getOutputTimestamp: () => reading,
     createBufferSource: () => ({ connect() {}, start() {} }),
   };

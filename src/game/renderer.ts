@@ -13,22 +13,49 @@ export type LaneLayout = {
   targets: { label: string; color: string; unused?: boolean; hidden?: boolean }[];
 };
 
-export type HighwayLook = { theme: string; gem: string; fx: string; lookahead: number; hidden: boolean; calm: boolean; /** Show a plain tick for hits, for modes that do not judge timing. */ plainHits?: boolean };
+export type HighwayLook = {
+  theme: string;
+  gem: string;
+  fx: string;
+  lookahead: number;
+  hidden: boolean;
+  calm: boolean;
+  /** Show a plain tick for hits, for modes that do not judge timing. */ plainHits?: boolean;
+};
 
 type Particle = {
   kind: 'spark' | 'ember' | 'ring' | 'confetti' | 'glyph' | 'pixel' | 'text';
-  x: number; y: number; vx: number; vy: number; life: number; age: number; size: number; color: string;
-  spin?: number; text?: string; gravity?: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  age: number;
+  size: number;
+  color: string;
+  spin?: number;
+  text?: string;
+  gravity?: number;
 };
 
 const Z = 2.5;
 const NEAR = -0.2;
 const BOOST_COLOR = '#7df9ff';
 const JUDGE_COLORS: Record<string, string> = {
-  Perfect: '#ffe45c', Great: '#5cff9d', Good: '#6cc6ff', Miss: '#ff5a5a', 'Wrong key': '#ff8a8a', 'Sustain dropped': '#ff9c6b',
+  Perfect: '#ffe45c',
+  Great: '#5cff9d',
+  Good: '#6cc6ff',
+  Miss: '#ff5a5a',
+  'Wrong key': '#ff8a8a',
+  'Sustain dropped': '#ff9c6b',
 };
 const JUDGE_TEXT: Record<string, string> = {
-  Perfect: 'PERFECT', Great: 'GREAT', Good: 'GOOD', Miss: 'MISS', 'Wrong key': 'OOPS', 'Sustain dropped': 'DROPPED',
+  Perfect: 'PERFECT',
+  Great: 'GREAT',
+  Good: 'GOOD',
+  Miss: 'MISS',
+  'Wrong key': 'OOPS',
+  'Sustain dropped': 'DROPPED',
 };
 
 const sprites = new Map<string, HTMLCanvasElement>();
@@ -45,7 +72,7 @@ function shapePath(ctx: CanvasRenderingContext2D, skin: string) {
   if (skin === 'star') {
     for (let i = 0; i < 10; i++) {
       const radius = i % 2 ? 22 : 50;
-      const angle = -Math.PI / 2 + i * Math.PI / 5;
+      const angle = -Math.PI / 2 + (i * Math.PI) / 5;
       ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
     }
   } else if (skin === 'heart') {
@@ -53,9 +80,23 @@ function shapePath(ctx: CanvasRenderingContext2D, skin: string) {
     ctx.bezierCurveTo(-70, -5, -40, -55, 0, -22);
     ctx.bezierCurveTo(40, -55, 70, -5, 0, 40);
   } else if (skin === 'bolt') {
-    for (const [x, y] of [[10, -50], [-30, 6], [-4, 6], [-14, 50], [32, -10], [6, -10]]) ctx.lineTo(x, y);
+    for (const [x, y] of [
+      [10, -50],
+      [-30, 6],
+      [-4, 6],
+      [-14, 50],
+      [32, -10],
+      [6, -10],
+    ])
+      ctx.lineTo(x, y);
   } else if (skin === 'diamond') {
-    for (const [x, y] of [[0, -46], [52, 0], [0, 46], [-52, 0]]) ctx.lineTo(x, y);
+    for (const [x, y] of [
+      [0, -46],
+      [52, 0],
+      [0, 46],
+      [-52, 0],
+    ])
+      ctx.lineTo(x, y);
   } else if (skin === 'skull') {
     ctx.arc(0, -8, 40, Math.PI * 0.95, Math.PI * 2.05);
     ctx.lineTo(26, 34);
@@ -86,12 +127,14 @@ function gemSprite(skin: string, color: string) {
   if (skin === 'pixel') {
     const block = 12;
     const rows = ['..XXXXXXXX..', '.XXXXXXXXXX.', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', '..XXXXXXXX..'];
-    rows.forEach((row, r) => [...row].forEach((cell, c) => {
-      if (cell !== 'X') return;
-      const edge = r === 0 || r === rows.length - 1 || row[c - 1] !== 'X' || row[c + 1] !== 'X';
-      ctx.fillStyle = edge ? mix(color, '#000000', 0.45) : r < 2 ? mix(color, '#ffffff', 0.35) : color;
-      ctx.fillRect(cx - 72 + c * block, cy - 30 + r * block, block, block);
-    }));
+    rows.forEach((row, r) =>
+      [...row].forEach((cell, c) => {
+        if (cell !== 'X') return;
+        const edge = r === 0 || r === rows.length - 1 || row[c - 1] !== 'X' || row[c + 1] !== 'X';
+        ctx.fillStyle = edge ? mix(color, '#000000', 0.45) : r < 2 ? mix(color, '#ffffff', 0.35) : color;
+        ctx.fillRect(cx - 72 + c * block, cy - 30 + r * block, block, block);
+      }),
+    );
     ctx.fillStyle = '#ffffffd0';
     ctx.fillRect(cx - 36, cy - 18, block * 2, block);
     sprites.set(key, canvas);
@@ -151,13 +194,22 @@ function gemSprite(skin: string, color: string) {
     ctx.stroke();
     if (skin === 'skull') {
       ctx.fillStyle = '#0b0b10';
-      for (const x of [-15, 15]) { ellipse(ctx, x, -8, 9, 11); ctx.fill(); }
+      for (const x of [-15, 15]) {
+        ellipse(ctx, x, -8, 9, 11);
+        ctx.fill();
+      }
       ctx.fillRect(-2, 8, 4, 10);
     } else if (skin === 'diamond') {
       ctx.strokeStyle = 'rgba(255,255,255,.55)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-52, 0); ctx.lineTo(52, 0); ctx.moveTo(0, -46); ctx.lineTo(-20, 0); ctx.lineTo(0, 46); ctx.lineTo(20, 0); ctx.lineTo(0, -46);
+      ctx.moveTo(-52, 0);
+      ctx.lineTo(52, 0);
+      ctx.moveTo(0, -46);
+      ctx.lineTo(-20, 0);
+      ctx.lineTo(0, 46);
+      ctx.lineTo(20, 0);
+      ctx.lineTo(0, -46);
       ctx.stroke();
     }
     ctx.restore();
@@ -182,7 +234,10 @@ export function beatPulse(chart: Chart, timeMs: number) {
 }
 
 export class Highway {
-  x = 0; y = 0; w = 100; h = 100;
+  x = 0;
+  y = 0;
+  w = 100;
+  h = 100;
   wobble = 0;
   /** 0 to 1 from a whammy bar. Makes held tails shake. */
   whammy = 0;
@@ -201,7 +256,12 @@ export class Highway {
   private stars: [number, number, number][] = [];
   private flash = 0;
 
-  constructor(public scoring: Scoring, public events: SongEvent[], public layout: LaneLayout, public look: HighwayLook) {
+  constructor(
+    public scoring: Scoring,
+    public events: SongEvent[],
+    public layout: LaneLayout,
+    public look: HighwayLook,
+  ) {
     for (let i = 0; i < 60; i++) this.stars.push([Math.random(), Math.random(), Math.random()]);
   }
 
@@ -215,21 +275,34 @@ export class Highway {
     this.lastTime = -Infinity;
   }
 
-  private scale(depth: number) { return 1 / (1 + Z * depth); }
-  private get strikeY() { return this.y + this.h * 0.8; }
-  private get farY() { return this.y + this.h * 0.05; }
-  private get nearHalf() { return this.w * 0.5 * (this.layout.columns > 6 ? 0.94 : 0.8); }
+  private scale(depth: number) {
+    return 1 / (1 + Z * depth);
+  }
+  private get strikeY() {
+    return this.y + this.h * 0.8;
+  }
+  private get farY() {
+    return this.y + this.h * 0.05;
+  }
+  private get nearHalf() {
+    return this.w * 0.5 * (this.layout.columns > 6 ? 0.94 : 0.8);
+  }
   private py(depth: number) {
     const far = this.scale(1);
     const vanish = (this.farY - this.strikeY * far) / (1 - far);
     return vanish + (this.strikeY - vanish) * this.scale(depth);
   }
-  private half(depth: number) { return this.nearHalf * this.scale(depth); }
+  private half(depth: number) {
+    return this.nearHalf * this.scale(depth);
+  }
   private px(column: number, depth: number, timeMs = 0) {
-    const centre = this.x + this.w / 2 + (this.wobble ? Math.sin(timeMs / 130 + depth * 7) * this.w * 0.035 * this.wobble : 0);
+    const centre =
+      this.x + this.w / 2 + (this.wobble ? Math.sin(timeMs / 130 + depth * 7) * this.w * 0.035 * this.wobble : 0);
     return centre + ((column + 0.5) / this.layout.columns - 0.5) * 2 * this.half(depth);
   }
-  private laneWidth(depth: number) { return 2 * this.half(depth) / this.layout.columns; }
+  private laneWidth(depth: number) {
+    return (2 * this.half(depth)) / this.layout.columns;
+  }
   targetPoint(column: number) {
     return { x: column < 0 ? this.x + this.w / 2 : this.px(column, 0), y: this.strikeY };
   }
@@ -242,9 +315,16 @@ export class Highway {
   onScore(event: ScoreEvent, now: number) {
     if (event.type === 'hit') {
       const detail = event.judgement === 'Perfect' ? '' : event.offsetMs < 0 ? 'EARLY' : 'LATE';
-      this.judge = this.look.plainHits ? { text: 'NICE', color: JUDGE_COLORS.Great, at: now, detail: '' }
+      this.judge = this.look.plainHits
+        ? { text: 'NICE', color: JUDGE_COLORS.Great, at: now, detail: '' }
         : { text: JUDGE_TEXT[event.judgement], color: JUDGE_COLORS[event.judgement], at: now, detail };
-      for (const lane of event.lanes) this.burst(lane, event.judgement === 'Perfect' ? 1 : event.judgement === 'Great' ? 0.7 : 0.45, now, event.boosted);
+      for (const lane of event.lanes)
+        this.burst(
+          lane,
+          event.judgement === 'Perfect' ? 1 : event.judgement === 'Great' ? 0.7 : 0.45,
+          now,
+          event.boosted,
+        );
       if (event.judgement === 'Perfect' && !this.look.calm) this.flash = Math.min(1, this.flash + 0.25);
     } else if (event.type === 'miss') {
       this.missed.add(event.event.id);
@@ -265,7 +345,16 @@ export class Highway {
       for (let i = 0; i < 70; i++) {
         const side = i % 2 ? 1 : -1;
         const depth = Math.random();
-        this.spawn('spark', this.x + this.w / 2 + side * this.half(depth), this.py(depth), side * (60 + Math.random() * 260), -80 - Math.random() * 260, 500 + Math.random() * 500, 3, BOOST_COLOR);
+        this.spawn(
+          'spark',
+          this.x + this.w / 2 + side * this.half(depth),
+          this.py(depth),
+          side * (60 + Math.random() * 260),
+          -80 - Math.random() * 260,
+          500 + Math.random() * 500,
+          3,
+          BOOST_COLOR,
+        );
       }
     }
   }
@@ -273,13 +362,32 @@ export class Highway {
   celebrate(strength: number) {
     const colors = ['#ffe45c', '#ff5d8f', '#35d6e8', '#5cff9d', '#ffffff'];
     for (let i = 0; i < 40 + 80 * strength; i++) {
-      this.spawn('confetti', this.x + this.w * Math.random(), this.strikeY - this.h * 0.1 * Math.random(),
-        (Math.random() - 0.5) * 500, -300 - Math.random() * 500, 1100 + Math.random() * 900, 5 + Math.random() * 5,
-        colors[i % colors.length], 900);
+      this.spawn(
+        'confetti',
+        this.x + this.w * Math.random(),
+        this.strikeY - this.h * 0.1 * Math.random(),
+        (Math.random() - 0.5) * 500,
+        -300 - Math.random() * 500,
+        1100 + Math.random() * 900,
+        5 + Math.random() * 5,
+        colors[i % colors.length],
+        900,
+      );
     }
   }
 
-  private spawn(kind: Particle['kind'], x: number, y: number, vx: number, vy: number, life: number, size: number, color: string, gravity = 0, text?: string) {
+  private spawn(
+    kind: Particle['kind'],
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    life: number,
+    size: number,
+    color: string,
+    gravity = 0,
+    text?: string,
+  ) {
     if (this.particles.length > 700) this.particles.splice(0, 100);
     this.particles.push({ kind, x, y, vx, vy, life, age: 0, size, color, gravity, text, spin: Math.random() * 6 });
   }
@@ -303,11 +411,66 @@ export class Highway {
       const sx = x + (Math.random() - 0.5) * spread;
       const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.5;
       const speed = (180 + Math.random() * 420) * (0.6 + power * 0.6);
-      if (fx === 'flames') this.spawn('ember', sx, y, (Math.random() - 0.5) * 70, -140 - Math.random() * 320 * power, 300 + Math.random() * 380, unit * (0.1 + Math.random() * 0.14), i % 3 ? '#ff8a1f' : '#ffd91f');
-      else if (fx === 'confetti') this.spawn('confetti', sx, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 600 + Math.random() * 400, 4 + Math.random() * 4, i % 2 ? color : '#ffffff', 1100);
-      else if (fx === 'notes') this.spawn('glyph', sx, y, Math.cos(angle) * speed * 0.5, Math.sin(angle) * speed * 0.6, 700 + Math.random() * 300, unit * 0.3, color, 0, i % 2 ? '♪' : '♫');
-      else if (fx === 'pixels') this.spawn('pixel', sx, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 450 + Math.random() * 250, 4 + Math.random() * 5, i % 2 ? color : '#ffffff', 900);
-      else this.spawn('spark', sx, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 260 + Math.random() * 300, 2 + Math.random() * 2, i % 3 ? color : '#ffffff', 900);
+      if (fx === 'flames')
+        this.spawn(
+          'ember',
+          sx,
+          y,
+          (Math.random() - 0.5) * 70,
+          -140 - Math.random() * 320 * power,
+          300 + Math.random() * 380,
+          unit * (0.1 + Math.random() * 0.14),
+          i % 3 ? '#ff8a1f' : '#ffd91f',
+        );
+      else if (fx === 'confetti')
+        this.spawn(
+          'confetti',
+          sx,
+          y,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          600 + Math.random() * 400,
+          4 + Math.random() * 4,
+          i % 2 ? color : '#ffffff',
+          1100,
+        );
+      else if (fx === 'notes')
+        this.spawn(
+          'glyph',
+          sx,
+          y,
+          Math.cos(angle) * speed * 0.5,
+          Math.sin(angle) * speed * 0.6,
+          700 + Math.random() * 300,
+          unit * 0.3,
+          color,
+          0,
+          i % 2 ? '♪' : '♫',
+        );
+      else if (fx === 'pixels')
+        this.spawn(
+          'pixel',
+          sx,
+          y,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          450 + Math.random() * 250,
+          4 + Math.random() * 5,
+          i % 2 ? color : '#ffffff',
+          900,
+        );
+      else
+        this.spawn(
+          'spark',
+          sx,
+          y,
+          Math.cos(angle) * speed,
+          Math.sin(angle) * speed,
+          260 + Math.random() * 300,
+          2 + Math.random() * 2,
+          i % 3 ? color : '#ffffff',
+          900,
+        );
     }
     if (fx === 'lightning' && !this.look.calm) {
       const points: [number, number][] = [[x, y]];
@@ -320,8 +483,16 @@ export class Highway {
     }
     // The classic flame lick above a struck fret.
     for (let i = 0; i < (this.look.calm ? 2 : 5); i++) {
-      this.spawn('ember', x + (Math.random() - 0.5) * spread * 0.7, y - 4, (Math.random() - 0.5) * 40, -180 - Math.random() * 240 * power,
-        220 + Math.random() * 200, unit * (0.16 + Math.random() * 0.12), color);
+      this.spawn(
+        'ember',
+        x + (Math.random() - 0.5) * spread * 0.7,
+        y - 4,
+        (Math.random() - 0.5) * 40,
+        -180 - Math.random() * 240 * power,
+        220 + Math.random() * 200,
+        unit * (0.16 + Math.random() * 0.12),
+        color,
+      );
     }
   }
 
@@ -338,7 +509,8 @@ export class Highway {
     this.flash *= Math.exp(-dt / 140);
 
     ctx.save();
-    if (this.shake > 0.3 && !look.calm) ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake * 0.6);
+    if (this.shake > 0.3 && !look.calm)
+      ctx.translate((Math.random() - 0.5) * this.shake, (Math.random() - 0.5) * this.shake * 0.6);
     const cx = this.x + this.w / 2;
     const yFar = this.py(1);
     const yNear = Math.min(this.y + this.h, this.py(NEAR));
@@ -421,7 +593,10 @@ export class Highway {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const side of [-1, 1]) {
-      for (const [width, alpha] of [[14, 0.1 + 0.2 * this.energy + 0.12 * pulse], [5, 0.75]] as const) {
+      for (const [width, alpha] of [
+        [14, 0.1 + 0.2 * this.energy + 0.12 * pulse],
+        [5, 0.75],
+      ] as const) {
         ctx.strokeStyle = rgba(width > 6 ? (boosting ? BOOST_COLOR : theme.glow) : railColor, alpha);
         ctx.lineWidth = width;
         ctx.beginPath();
@@ -447,15 +622,23 @@ export class Highway {
       const side = Math.random() < 0.5 ? -1 : 1;
       const depth = Math.random() * 0.75 - 0.1;
       const hot = boosting ? BOOST_COLOR : Math.random() < 0.5 ? '#ff7a18' : '#ffd91f';
-      this.spawn('ember', cx + side * this.half(depth), this.py(depth), side * (10 + Math.random() * 50), -90 - Math.random() * 200,
-        350 + Math.random() * 350, this.w * (0.012 + Math.random() * 0.02) * this.scale(depth), hot);
+      this.spawn(
+        'ember',
+        cx + side * this.half(depth),
+        this.py(depth),
+        side * (10 + Math.random() * 50),
+        -90 - Math.random() * 200,
+        350 + Math.random() * 350,
+        this.w * (0.012 + Math.random() * 0.02) * this.scale(depth),
+        hot,
+      );
     }
     this.bolts = this.bolts.filter(bolt => bolt.until > now);
     for (const bolt of this.bolts) {
       ctx.strokeStyle = 'rgba(210,250,255,.95)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      bolt.points.forEach(([bx, by], index) => index ? ctx.lineTo(bx, by) : ctx.moveTo(bx, by));
+      bolt.points.forEach(([bx, by], index) => (index ? ctx.lineTo(bx, by) : ctx.moveTo(bx, by)));
       ctx.stroke();
     }
     // Strike line.
@@ -470,7 +653,11 @@ export class Highway {
     this.drawTargets(ctx, timeMs, now, false);
 
     // Notes, far to near.
-    while (this.first < this.events.length && this.events[this.first].timeMs + this.events[this.first].durationMs < timeMs - 450) this.first++;
+    while (
+      this.first < this.events.length &&
+      this.events[this.first].timeMs + this.events[this.first].durationMs < timeMs - 450
+    )
+      this.first++;
     const visible: SongEvent[] = [];
     for (let i = this.first; i < this.events.length; i++) {
       const event = this.events[i];
@@ -501,7 +688,13 @@ export class Highway {
     ctx.restore();
   }
 
-  private pattern(ctx: CanvasRenderingContext2D, theme: HighwayTheme, timeMs: number, pulse: number, boosting: boolean) {
+  private pattern(
+    ctx: CanvasRenderingContext2D,
+    theme: HighwayTheme,
+    timeMs: number,
+    pulse: number,
+    boosting: boolean,
+  ) {
     const cx = this.x + this.w / 2;
     if (boosting) {
       const glow = ctx.createLinearGradient(0, this.farY, 0, this.strikeY);
@@ -520,7 +713,7 @@ export class Highway {
       }
     } else if (theme.pattern === 'lava') {
       for (let i = 0; i < 5; i++) {
-        const depth = ((i / 5 + timeMs / 7000) % 1);
+        const depth = (i / 5 + timeMs / 7000) % 1;
         const y = this.py(1 - depth);
         const x = cx + Math.sin(i * 2.4 + timeMs / 1900) * this.half(1 - depth) * 0.7;
         const radius = this.w * 0.2 * this.scale(1 - depth);
@@ -697,12 +890,25 @@ export class Highway {
           ctx.lineTo(x0 - w0 * 0.3, y);
           ctx.fill();
           if (sustaining && Math.random() < 0.6) {
-            this.spawn('spark', x0 + (Math.random() - 0.5) * unit * 0.4, y, (Math.random() - 0.5) * 240, -120 - Math.random() * 300, 220, 2.2, Math.random() < 0.5 ? '#ffffff' : color, 700);
+            this.spawn(
+              'spark',
+              x0 + (Math.random() - 0.5) * unit * 0.4,
+              y,
+              (Math.random() - 0.5) * 240,
+              -120 - Math.random() * 300,
+              220,
+              2.2,
+              Math.random() < 0.5 ? '#ffffff' : color,
+              700,
+            );
           }
         }
       }
     }
-    if (sustaining) { ctx.restore(); return; }
+    if (sustaining) {
+      ctx.restore();
+      return;
+    }
 
     const columns = event.lanes.map(lane => layout.column(lane));
     if (event.lanes.length > 1) {
@@ -741,8 +947,14 @@ export class Highway {
       }
       const x = this.px(column, depth, timeMs);
       const width = unit * (layout.columns > 6 ? 0.98 : 0.86) * (SPRITE_W / 152);
-      const height = width * SPRITE_H / SPRITE_W;
-      ctx.drawImage(gemSprite(label && layout.columns > 6 ? 'round' : look.gem, color), x - width / 2, y - height * 82 / SPRITE_H, width, height);
+      const height = (width * SPRITE_H) / SPRITE_W;
+      ctx.drawImage(
+        gemSprite(label && layout.columns > 6 ? 'round' : look.gem, color),
+        x - width / 2,
+        y - (height * 82) / SPRITE_H,
+        width,
+        height,
+      );
       if (label) {
         const size = Math.max(9, unit * (layout.columns > 6 ? 0.46 : 0.3));
         ctx.font = `800 ${size}px "Barlow Condensed", system-ui, sans-serif`;
@@ -804,7 +1016,8 @@ export class Highway {
       } else {
         ctx.globalCompositeOperation = 'source-over';
         ctx.fillStyle = particle.color;
-        if (particle.kind === 'pixel') ctx.fillRect(Math.round(particle.x), Math.round(particle.y), particle.size, particle.size);
+        if (particle.kind === 'pixel')
+          ctx.fillRect(Math.round(particle.x), Math.round(particle.y), particle.size, particle.size);
         else {
           ctx.save();
           ctx.translate(particle.x, particle.y);
@@ -865,7 +1078,14 @@ export class StageRenderer {
   constructor(readonly canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!;
     for (let i = 0; i < 64; i++) {
-      this.fans.push({ x: (i + Math.random() * 0.8) / 64, row: i % 3, size: 0.8 + Math.random() * 0.5, phase: Math.random() * 6.28, arms: Math.random(), light: Math.random() < 0.3 });
+      this.fans.push({
+        x: (i + Math.random() * 0.8) / 64,
+        row: i % 3,
+        size: 0.8 + Math.random() * 0.5,
+        phase: Math.random() * 6.28,
+        arms: Math.random(),
+        light: Math.random() < 0.3,
+      });
     }
     this.resize();
   }
@@ -884,7 +1104,9 @@ export class StageRenderer {
       for (const fan of this.fans) {
         if (fan.row !== row) continue;
         const radius = unit * fan.size * (1 - row * 0.14);
-        const jump = this.calm ? 0 : (2 + 16 * mood) * pulse * (0.5 + 0.5 * Math.sin(fan.phase * 3)) + Math.sin(now / 600 + fan.phase) * 2;
+        const jump = this.calm
+          ? 0
+          : (2 + 16 * mood) * pulse * (0.5 + 0.5 * Math.sin(fan.phase * 3)) + Math.sin(now / 600 + fan.phase) * 2;
         const x = fan.x * this.width;
         const y = this.height - radius * (0.2 + row * 1.25) - jump;
         ctx.beginPath();
@@ -935,7 +1157,10 @@ export class StageRenderer {
     this.highways.forEach((highway, index) => {
       const wide = highway.layout.columns > 6;
       const narrow = this.width < 700;
-      const width = Math.min(slot * (count > 1 ? 0.96 : wide || narrow ? 1 : 0.74), this.height * (wide ? 1.55 : narrow ? 1.25 : 1.02));
+      const width = Math.min(
+        slot * (count > 1 ? 0.96 : wide || narrow ? 1 : 0.74),
+        this.height * (wide ? 1.55 : narrow ? 1.25 : 1.02),
+      );
       highway.w = width;
       highway.h = this.height;
       highway.x = slot * index + (slot - width) / 2;

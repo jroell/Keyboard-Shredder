@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  applyRun, emptySave, isUnlocked, levelFor, normalizeSave, recordKey, unlocksAt, xpForRun,
+  applyRun,
+  emptySave,
+  isUnlocked,
+  levelFor,
+  normalizeSave,
+  recordKey,
+  unlocksAt,
+  xpForRun,
 } from '../shared/progression';
 import type { RunExtra, RunSummary, XpContext } from '../shared/progression';
 
@@ -28,20 +35,35 @@ const summary: RunSummary = {
 };
 
 const context: XpContext = {
-  firstClear: true, newBest: true, firstRunToday: true, streakDays: 9,
+  firstClear: true,
+  newBest: true,
+  firstRunToday: true,
+  streakDays: 9,
 };
 const now = Date.UTC(2026, 0, 30, 14);
 const extra: RunExtra = { dateKey: '2026-01-30', hour: 14 };
 
 test('Level one starts at 0 XP and level two starts at 300 XP.', () => {
   assert.deepEqual(levelFor(0), {
-    level: 1, title: 'Garage rookie', current: 0, needed: 300, progress: 0,
+    level: 1,
+    title: 'Garage rookie',
+    current: 0,
+    needed: 300,
+    progress: 0,
   });
   assert.deepEqual(levelFor(299), {
-    level: 1, title: 'Garage rookie', current: 299, needed: 300, progress: 299 / 300,
+    level: 1,
+    title: 'Garage rookie',
+    current: 299,
+    needed: 300,
+    progress: 299 / 300,
   });
   assert.deepEqual(levelFor(300), {
-    level: 2, title: 'Garage rookie', current: 0, needed: 420, progress: 0,
+    level: 2,
+    title: 'Garage rookie',
+    current: 0,
+    needed: 420,
+    progress: 0,
   });
 });
 
@@ -72,18 +94,23 @@ test('A clean run earns hit, star, full combo, first clear, streak and win XP.',
 
 test('A higher-scoring replay earns new best XP.', () => {
   const xp = xpForRun(summary, { ...context, firstClear: false, firstRunToday: false });
-  assert.deepEqual(xp.parts.find(part => part.label === 'New best'), { label: 'New best', xp: 40 });
+  assert.deepEqual(
+    xp.parts.find(part => part.label === 'New best'),
+    { label: 'New best', xp: 40 },
+  );
 });
 
 test('A failed run earns only 40 percent of its note hit XP.', () => {
   assert.deepEqual(xpForRun({ ...summary, mode: 'daily', failed: true, won: true }, context), {
-    total: 16, parts: [{ label: 'Notes hit', xp: 16 }],
+    total: 16,
+    parts: [{ label: 'Notes hit', xp: 16 }],
   });
 });
 
 test('A completed warm-up earns 300 XP, enough to reach level 2, before achievements.', () => {
   assert.deepEqual(xpForRun({ ...summary, mode: 'tutorial' }, context), {
-    total: 300, parts: [{ label: 'Warm-up complete', xp: 300 }],
+    total: 300,
+    parts: [{ label: 'Warm-up complete', xp: 300 }],
   });
 });
 
@@ -98,7 +125,13 @@ test('The first clear creates a song record without mutating the input save.', (
   const key = recordKey(summary.songId, summary.difficulty);
   assert.equal(key, 'practice-track:medium');
   assert.deepEqual(outcome.save.records[key], {
-    score: 1200, stars: 5, grade: 'A', rating: 90, fullCombo: true, plays: 1, bestCombo: 20,
+    score: 1200,
+    stars: 5,
+    grade: 'A',
+    rating: 90,
+    fullCombo: true,
+    plays: 1,
+    bestCombo: 20,
   });
 });
 
@@ -111,7 +144,13 @@ test('A lower-scoring replay keeps the best score and its ratings.', () => {
   assert.equal(outcome.newBest, false);
   assert.equal(outcome.previousBest, 1200);
   assert.deepEqual(outcome.save.records['practice-track:medium'], {
-    score: 1200, stars: 5, grade: 'A', rating: 90, fullCombo: true, plays: 2, bestCombo: 20,
+    score: 1200,
+    stars: 5,
+    grade: 'A',
+    rating: 90,
+    fullCombo: true,
+    plays: 2,
+    bestCombo: 20,
   });
   assert.deepEqual(first.save, before);
 });
@@ -171,7 +210,10 @@ test('A run returns every cosmetic unlocked across the levels it gained.', () =>
   assert.equal(outcome.levelBefore, 1);
   assert.equal(outcome.levelAfter, 3);
   assert.deepEqual(outcome.unlocked.map(unlock => unlock.id).sort(), ['neon', 'round']);
-  assert.deepEqual(unlocksAt(3).map(unlock => unlock.id), ['neon']);
+  assert.deepEqual(
+    unlocksAt(3).map(unlock => unlock.id),
+    ['neon'],
+  );
   assert.equal(isUnlocked('highway', 'neon', 2), false);
   assert.equal(isUnlocked('highway', 'neon', 3), true);
 });
@@ -180,7 +222,10 @@ test('An achievement awards XP and stores its timestamp only once.', () => {
   const first = applyRun(emptySave(), summary, now, extra);
   const award = first.achievements.find(achievement => achievement.id === 'first-gig');
   assert.ok(award);
-  assert.deepEqual(first.xp.parts.find(part => part.label === award.name), { label: award.name, xp: award.xp });
+  assert.deepEqual(
+    first.xp.parts.find(part => part.label === award.name),
+    { label: award.name, xp: award.xp },
+  );
   assert.equal(first.save.achievements['first-gig'], now);
   const replay = applyRun(first.save, summary, now + 60_000, extra);
   assert.deepEqual(replay.achievements, []);
@@ -191,17 +236,26 @@ test('Normalization restores defaults for null, arrays and missing fields.', () 
   assert.deepEqual(normalizeSave(null), emptySave());
   assert.deepEqual(normalizeSave([]), emptySave());
   assert.deepEqual(normalizeSave({ xp: -5 }), emptySave());
-  assert.deepEqual(normalizeSave({
-    xp: 390, name: 'Ivy', equipped: { gem: 'round', fx: 'missing' },
-    totals: { notesHit: 10, plays: -2, playMs: Infinity },
-    streak: { lastDay: '2026-02-30', days: -1 },
-    genres: ['Rock', false, 'Rock', 'Blues'],
-    seenTutorial: true,
-  }), {
-    ...emptySave(), xp: 390, name: 'Ivy', seenTutorial: true, genres: ['Rock', 'Blues'],
-    equipped: { highway: 'classic', gem: 'round', fx: 'sparks' },
-    totals: { ...emptySave().totals, notesHit: 10 },
-  });
+  assert.deepEqual(
+    normalizeSave({
+      xp: 390,
+      name: 'Ivy',
+      equipped: { gem: 'round', fx: 'missing' },
+      totals: { notesHit: 10, plays: -2, playMs: Infinity },
+      streak: { lastDay: '2026-02-30', days: -1 },
+      genres: ['Rock', false, 'Rock', 'Blues'],
+      seenTutorial: true,
+    }),
+    {
+      ...emptySave(),
+      xp: 390,
+      name: 'Ivy',
+      seenTutorial: true,
+      genres: ['Rock', 'Blues'],
+      equipped: { highway: 'classic', gem: 'round', fx: 'sparks' },
+      totals: { ...emptySave().totals, notesHit: 10 },
+    },
+  );
 });
 
 test('The first successful attempt at a daily challenge earns 150 daily XP.', () => {
@@ -212,9 +266,10 @@ test('The first successful attempt at a daily challenge earns 150 daily XP.', ()
   assert.equal(failure.save.totals.dailies, 0);
   assert.ok(!failure.xp.parts.some(part => part.label === 'Daily challenge'));
   const first = applyRun(failure.save, daily, now, dailyExtra);
-  assert.deepEqual(first.xp.parts.filter(part => part.label === 'Daily challenge'), [
-    { label: 'Daily challenge', xp: 150 },
-  ]);
+  assert.deepEqual(
+    first.xp.parts.filter(part => part.label === 'Daily challenge'),
+    [{ label: 'Daily challenge', xp: 150 }],
+  );
   assert.equal(first.save.totals.dailies, 1);
   assert.deepEqual(first.save.daily['2026-01-31'], { score: 1200, stars: 5 });
   const replay = applyRun(first.save, { ...daily, score: 1300 }, now, dailyExtra);
