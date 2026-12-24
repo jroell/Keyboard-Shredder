@@ -56,8 +56,6 @@ export default function PracticePicker({ chart, names, setup, retune, players, l
               type="button"
               className={on ? 'on' : ''}
               aria-pressed={on}
-              title={names[index]}
-              aria-label={`Section ${index + 1}, ${names[index]}`}
               onClick={event => {
                 event.currentTarget.blur();
                 retune({
@@ -70,7 +68,9 @@ export default function PracticePicker({ chart, names, setup, retune, players, l
                 });
               }}
             >
+              <span className="visually-hidden">Section </span>
               {index + 1}
+              <span className="visually-hidden">, </span>
               <small>{names[index]}</small>
             </button>
           );
@@ -109,14 +109,18 @@ export default function PracticePicker({ chart, names, setup, retune, players, l
         );
         return (
           <div className="range-pick" role="group" aria-label="Loop range">
-            <span>Start</span>
-            {step('−', 'Start one beat earlier', () => move(startMs - beat, endMs))}
-            <b>{fineClock(startMs)}</b>
-            {step('+', 'Start one beat later', () => move(Math.min(startMs + beat, endMs - 4 * beat), endMs))}
-            <span>End</span>
-            {step('−', 'End one beat earlier', () => move(startMs, Math.max(endMs - beat, startMs + 4 * beat)))}
-            <b>{fineClock(endMs)}</b>
-            {step('+', 'End one beat later', () => move(startMs, endMs + beat))}
+            <div>
+              <span>Start</span>
+              {step('−', 'Start one beat earlier', () => move(startMs - beat, endMs))}
+              <b>{fineClock(startMs)}</b>
+              {step('+', 'Start one beat later', () => move(Math.min(startMs + beat, endMs - 4 * beat), endMs))}
+            </div>
+            <div>
+              <span>End</span>
+              {step('−', 'End one beat earlier', () => move(startMs, Math.max(endMs - beat, startMs + 4 * beat)))}
+              <b>{fineClock(endMs)}</b>
+              {step('+', 'End one beat later', () => move(startMs, endMs + beat))}
+            </div>
           </div>
         );
       })()}
@@ -137,8 +141,8 @@ export default function PracticePicker({ chart, names, setup, retune, players, l
         ))}
       </div>
       <p className="muted">
-        The section loops until you stop. Practice scores are shown for feedback only: nothing is saved or ranked. A
-        full combo means every note hit and no stray press. A hold let go early keeps the combo but loses its bonus.
+        The section loops until you stop. Practice scores are not saved or ranked. A hold let go early keeps the combo
+        but loses its bonus.
       </p>
       {firstMove && (
         <p className="ready-goal">

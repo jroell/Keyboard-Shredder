@@ -31,5 +31,6 @@ export function describeRun(setup: RunSetup, chart: Chart, names: string[], typi
           'looping',
         ]
       : []),
-  ].join(' · ');
+    // The dot stays at the end of a line when the text wraps.
+  ].join('\u00a0· ');
 }

@@ -495,12 +495,6 @@
   border-radius: 10px;
   font-size: 0.9rem;
 }
-@media (hover: none) and (pointer: coarse) {
-  .segments button,
-  .range-pick button {
-    min-height: 44px;
-  }
-}
 .segments button.on {
   background: var(--cyan);
   color: #06222a;
@@ -548,6 +542,14 @@
   }
   .home-position kbd small {
     letter-spacing: 0;
+  }
+  .segments {
+    gap: 0.25rem;
+  }
+  .segments button {
+    padding-inline: 0.45rem;
+    gap: 0.35rem;
+    font-size: 0.85rem;
   }
   .home-position kbd:nth-child(4) {
     margin-right: 0.8rem;
@@ -704,7 +706,7 @@
 }
 .segments button small {
   display: block;
-  font-size: 0.56rem;
+  font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.02em;
   color: var(--muted);
@@ -713,11 +715,19 @@
 .range-pick {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: center;
+  gap: 0.35rem 1.2rem;
   justify-content: center;
   font-size: 0.85rem;
   color: var(--muted);
+}
+.range-pick div {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.range-pick span {
+  min-width: 2.4rem;
+  text-align: right;
 }
 .range-pick button {
   min-height: 40px;
@@ -726,14 +736,17 @@
   border-radius: 10px;
   font-size: 1.1rem;
 }
+@media (hover: none) and (pointer: coarse) {
+  .segments button,
+  .range-pick button {
+    min-height: 44px;
+  }
+}
 .range-pick b {
-  min-width: 3.2ch;
+  min-width: 5.5ch;
   color: var(--text);
   font-variant-numeric: tabular-nums;
   text-align: center;
-}
-.range-pick span:not(:first-child) {
-  margin-left: 0.8rem;
 }
 .pass-panel {
   position: absolute;
