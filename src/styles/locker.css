@@ -97,7 +97,8 @@
   color: var(--green);
 }
 .swatch.locked {
-  opacity: 0.5;
+  color: #cfc6e2;
+  background: #ffffff08;
 }
 .palette-dots {
   display: flex;
@@ -122,10 +123,10 @@
   border-radius: 14px;
   background: #150e24cc;
   border: 1px solid var(--edge);
-  opacity: 0.55;
+  color: #cfc6e2;
 }
 .achievements li.earned {
-  opacity: 1;
+  color: inherit;
   border-color: #ffd93b66;
   background: linear-gradient(100deg, #ffd93b1c, #150e24cc);
 }

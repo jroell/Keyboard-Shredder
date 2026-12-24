@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { settingsStore, type Settings } from '../../state/store';
 
@@ -15,9 +15,13 @@ type Props = {
 };
 
 export default function PauseCard({ items, index, onHover, holding, settings, practicePicker, error }: Props) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    list.current?.querySelectorAll('button')[index]?.focus({ preventScroll: true });
+  }, [index]);
   return (
     <div className="stage-cover">
-      <div className="ready-card pause-card" role="dialog" aria-label="Paused">
+      <div className="ready-card pause-card" role="dialog" aria-modal="true" aria-label="Paused">
         <h2>Paused</h2>
         {error && (
           <p role="alert" className="error">
@@ -25,7 +29,7 @@ export default function PauseCard({ items, index, onHover, holding, settings, pr
           </p>
         )}
         {holding && <p>Hold the sustain keys again as playback resumes.</p>}
-        <div className="menu-list">
+        <div className="menu-list" ref={list}>
           {items.map((item, at) => (
             <button
               key={item.label}

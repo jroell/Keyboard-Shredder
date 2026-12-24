@@ -42,6 +42,14 @@ h3 {
 h1:focus-visible {
   outline: none;
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 a {
   color: var(--cyan);
 }
@@ -92,7 +100,7 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
-[role='option']:focus-visible {
+[role='listbox']:focus-visible {
   outline: 3px solid var(--cyan);
   outline-offset: 2px;
 }
@@ -451,24 +459,18 @@ input[type='checkbox'] {
   text-align: center;
   color: var(--muted);
 }
-.modal-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
+.modal::backdrop {
   background: #07040ed9;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
   backdrop-filter: blur(8px);
 }
 .modal {
-  width: min(520px, 100%);
+  width: min(520px, 100% - 2rem);
+  margin: auto;
+  color: inherit;
   background: var(--panel-solid);
   border: 1px solid #ffffff33;
   border-radius: 20px;
   padding: 2rem;
-  display: grid;
-  gap: 1rem;
   box-shadow:
     0 30px 80px #000c,
     0 0 0 1px #ff2d7540;
@@ -479,6 +481,11 @@ input[type='checkbox'] {
     opacity: 0;
     transform: translateY(24px) scale(0.96);
   }
+}
+.modal[open],
+.modal form {
+  display: grid;
+  gap: 1rem;
 }
 .modal h2 {
   font-size: 2.2rem;

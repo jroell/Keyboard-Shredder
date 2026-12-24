@@ -152,7 +152,6 @@ export default function TourScreen() {
                         disabled={!unlocked}
                         className={track.id === nextId ? 'current' : ''}
                         onClick={() => open(track.id)}
-                        aria-label={`${unlocked ? 'Play' : 'Locked:'} ${track.title}`}
                       >
                         {unlocked ? (
                           passed ? (
@@ -163,7 +162,10 @@ export default function TourScreen() {
                         ) : (
                           <LockKeyhole size={14} aria-hidden="true" />
                         )}
-                        <span>{track.title}</span>
+                        <span>
+                          <span className="visually-hidden">{unlocked ? 'Play ' : 'Locked: '}</span>
+                          {track.title}
+                        </span>
                         {record ? (
                           <Stars count={record.stars} size={11} />
                         ) : passed ? (

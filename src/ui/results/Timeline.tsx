@@ -63,12 +63,14 @@ export default function Timeline({
                   ? `${names[index]}: ${section.hits} of ${section.judged} notes hit`
                   : `${names[index]}: not reached`
               }
-              aria-label={`Practice section ${index + 1}, ${names[index]}${section.judged ? `, ${section.hits} of ${section.judged} notes hit` : ''}`}
               onClick={() =>
                 onPractice({ startMs: Math.round(index * size), endMs: Math.round((index + 1) * size), rate: 0.75 })
               }
             >
-              <b>{index + 1}</b>
+              <b>
+                <span className="visually-hidden">Practice section </span>
+                {index + 1}
+              </b>
               <em>{names[index]}</em>
               <small>
                 {section.judged ? `${section.hits}/${section.judged}${section.slips ? ` +${section.slips}` : ''}` : '·'}

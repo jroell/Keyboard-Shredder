@@ -93,12 +93,11 @@ export function PlayerChip({ onClick }: { onClick?: () => void }) {
   const save = useCell(saveStore);
   const level = levelFor(save.xp);
   return (
-    <button
-      className="player-chip"
-      onClick={onClick}
-      aria-label={`${save.name || 'Player'}, level ${level.level}. Open locker`}
-    >
-      <span className="chip-level">{level.level}</span>
+    <button className="player-chip" onClick={onClick}>
+      <span className="chip-level">
+        <span className="visually-hidden">Level </span>
+        {level.level}
+      </span>
       <span className="chip-text">
         <strong>{save.name || 'New shredder'}</strong>
         <small>{level.title}</small>
@@ -110,8 +109,10 @@ export function PlayerChip({ onClick }: { onClick?: () => void }) {
         <span className="chip-streak" title={`${save.streak.days} day streak`}>
           <Flame aria-hidden="true" size={15} />
           {save.streak.days}
+          <span className="visually-hidden"> day streak</span>
         </span>
       )}
+      <span className="visually-hidden">Open locker</span>
     </button>
   );
 }

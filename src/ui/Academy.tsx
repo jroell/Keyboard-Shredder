@@ -216,7 +216,6 @@ export default function Academy() {
                       sfx.play('ui-select');
                       void app.startLesson(lesson);
                     }}
-                    aria-label={`${lesson.title}. ${status === 'locked' ? 'Locked' : status === 'passed' ? 'Passed' : 'Open'}`}
                   >
                     <span className="lesson-state">
                       {status === 'locked' ? (
@@ -229,10 +228,13 @@ export default function Academy() {
                     </span>
                     <strong>{lesson.title}</strong>
                     <small>
+                      <span className="visually-hidden">
+                        {status === 'locked' ? 'Locked. ' : status === 'passed' ? 'Passed. ' : 'Open. '}
+                      </span>
                       {lesson.kind === 'drill' ? 'Key drill' : lesson.kind === 'words' ? 'Words' : 'Sentences'}
                       {best ? ` · ${Math.round(best.bestWpm)} WPM · ${Math.round(best.bestAccuracy)}%` : ''}
                     </small>
-                    <span className="lesson-stars" aria-label={`${best?.stars ?? 0} of 3 stars`}>
+                    <span className="lesson-stars" role="img" aria-label={`${best?.stars ?? 0} of 3 stars`}>
                       {[0, 1, 2].map(i => (
                         <Star key={i} size={13} aria-hidden="true" className={i < (best?.stars ?? 0) ? 'on' : ''} />
                       ))}

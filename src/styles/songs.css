@@ -24,6 +24,8 @@
   }
 }
 .song-list {
+  /* Holds the visually hidden text of its rows, which would otherwise stretch the page. */
+  position: relative;
   display: grid;
   gap: 0.35rem;
   max-height: calc(100vh - 250px);
@@ -429,6 +431,6 @@
   font: 800 0.62rem var(--body);
   font-style: normal;
   letter-spacing: 0.04em;
-  color: #0d0818;
-  background: hsl(var(--hue) 85% 62%);
+  color: #0b0714;
+  background: oklch(0.84 0.12 var(--hue));
 }

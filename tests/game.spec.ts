@@ -326,6 +326,9 @@ test('Escape freezes playback for 500 ms and a re-held sustain scores after the 
   }, sustain);
   const pause = page.getByRole('dialog', { name: 'Paused' });
   await expect(pause).toBeVisible();
+  await expect(pause.getByRole('button', { name: 'Resume' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(pause.getByRole('button', { name: 'Restart' })).toBeFocused();
   const frozen = await chartTime(page);
   await new Promise(resolve => setTimeout(resolve, 500));
   expect(await chartTime(page)).toBe(frozen);
@@ -437,7 +440,10 @@ test('Space leaves an uncharged amp alone and doubles the next note award when t
   const amp = page.getByRole('meter', { name: 'Amp charge' });
 
   const measure = async (boost: boolean) => {
-    if (boost) await expect(amp).toHaveAttribute('data-ready', 'true');
+    if (boost) {
+      await expect(amp).toHaveAttribute('data-ready', 'true');
+      await expect(amp).toHaveAttribute('aria-valuenow', '100');
+    }
     const sample = await page.evaluate(
       async ({ target, boost }) => {
         const { session, players } = window.__shredder!;
@@ -513,8 +519,10 @@ for (const clears of [true, false]) {
       );
       await openMenu(page, game.url);
       await button(page, 'World tour').click();
-      await expect(button(page, 'Locked: Midnight Toll')).toBeDisabled();
-      await button(page, 'Play River Amp').first().click();
+      await expect(button(page, /^Locked: Midnight Toll/)).toBeDisabled();
+      await button(page, /^Play River Amp/)
+        .first()
+        .click();
       await start(page);
       await playSong(page, { accuracy: clears ? 0.65 : 0.5 });
       await waitForResults(page);
@@ -526,8 +534,8 @@ for (const clears of [true, false]) {
         await expect(results(page).getByText('Hit 60% of the notes to clear this song.')).toBeVisible();
       }
       await button(page, 'Back to tour').click();
-      if (clears) await expect(button(page, 'Play Midnight Toll').first()).toBeEnabled();
-      else await expect(button(page, 'Locked: Midnight Toll')).toBeDisabled();
+      if (clears) await expect(button(page, /^Play Midnight Toll/).first()).toBeEnabled();
+      else await expect(button(page, /^Locked: Midnight Toll/)).toBeDisabled();
     },
   );
 }
@@ -544,8 +552,8 @@ for (const passes of [true, false]) {
       );
       await openMenu(page, game.url);
       await button(page, 'Typing academy').click();
-      await expect(button(page, 'D and K. Locked')).toBeDisabled();
-      await button(page, 'F and J. Open').click();
+      await expect(button(page, /^D and K Locked\b/)).toBeDisabled();
+      await button(page, /^F and J Open\b/).click();
       if (!passes) await button(page, 'Keep the beat').click();
       await start(page);
       if (passes) {
@@ -554,8 +562,8 @@ for (const passes of [true, false]) {
         await expect.poll(async () => Number(await page.getByTestId('final-score').innerText())).toBeGreaterThan(0);
         await expect(results(page).getByText(/Unlocked: D and K/)).toBeVisible();
         await page.reload();
-        await expect(button(page, 'F and J. Passed')).toBeEnabled();
-        await expect(button(page, 'D and K. Open')).toBeEnabled();
+        await expect(button(page, /^F and J Passed\b/)).toBeEnabled();
+        await expect(button(page, /^D and K Open\b/)).toBeEnabled();
       } else {
         const notes = await noteTimes(page);
         for (const note of notes.slice(0, 3)) {
@@ -565,7 +573,7 @@ for (const passes of [true, false]) {
         await waitForResults(page, 'Keep practicing');
         await expect(stat(page, 'Accuracy')).toHaveText('0%');
         await button(page, 'Back to academy').click();
-        await expect(button(page, 'D and K. Locked')).toBeDisabled();
+        await expect(button(page, /^D and K Locked\b/)).toBeDisabled();
       }
     },
   );
@@ -994,7 +1002,7 @@ test('Typing wait mode holds the first letter for 5 seconds without a miss and p
 }) => {
   await openMenu(page, game.url);
   await button(page, 'Typing academy').click();
-  await button(page, 'F and J. Open').click();
+  await button(page, /^F and J Open\b/).click();
   await expect(button(page, 'The song waits for me')).toHaveAttribute('aria-pressed', 'true');
   const notes = await noteTimes(page);
   await start(page);
@@ -1040,7 +1048,7 @@ test('Capital letters scores a letter with Shift and counts the same letter with
   await openMenu(page, game.url);
   await button(page, 'Typing academy').click();
   await expect(heading(page, /Capitals and punctuation/)).toBeVisible();
-  await button(page, 'Capital letters. Open').click();
+  await button(page, /^Capital letters Open\b/).click();
   const notes = await noteTimes(page);
   const capital = await page.evaluate(() => {
     const { events, keys } = window.__shredder!.players[0];
@@ -1417,6 +1425,38 @@ test('The title screen opens the main menu while the server settings are still l
   await expect(songRow(page, 'River Amp')).toBeVisible();
 });
 
+test('Escape skips the welcome dialog, closes the Switch player list with focus back on its button, and the song list is reachable with Tab.', async ({
+  page,
+  game,
+}) => {
+  await page.goto(`${game.url}/menu`);
+  const welcome = page.getByRole('dialog', { name: 'What should the crowd call you?' });
+  await expect(welcome.getByLabel('Stage name')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(welcome).toHaveCount(0);
+
+  const switcher = button(page, 'Switch player');
+  await switcher.click();
+  await expect(page.getByRole('list', { name: 'Players on this device' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('list', { name: 'Players on this device' })).toHaveCount(0);
+  await expect(switcher).toBeFocused();
+  await switcher.click();
+  await heading(page, 'Keyboard Shredder').click();
+  await expect(page.getByRole('list', { name: 'Players on this device' })).toHaveCount(0);
+
+  await button(page, 'Quick play').click();
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+  const songs = page.getByRole('listbox', { name: 'Songs' });
+  for (let press = 0; press < 40 && !(await songs.evaluate(list => list === document.activeElement)); press++)
+    await page.keyboard.press('Tab');
+  await expect(songs).toBeFocused();
+  const active = page.getByRole('option', { selected: true });
+  await page.keyboard.press('ArrowDown');
+  await expect(songs).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
+});
+
 test('The browser Back button leaves a song for the song list, then the song list for the main menu, then the menu for the title.', async ({
   page,
   game,
@@ -1504,7 +1544,7 @@ test('A bad challenge link shows Link not found and lets the guest pick a song o
 }) => {
   await seedPlayer(page);
   await page.goto(game.url + '/?c=nope');
-  const dialog = page.getByRole('alertdialog', { name: 'Link not found' });
+  const dialog = page.getByRole('dialog', { name: 'Link not found' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Main menu' })).toBeEnabled();
   await dialog.getByRole('button', { name: 'Pick a song' }).click();

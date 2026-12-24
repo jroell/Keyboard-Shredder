@@ -17,6 +17,7 @@ import { launchParams } from './state/launch-params';
 import { saveStore, settingsStore, tourStore, useCell } from './state/store';
 import { useAccount } from './state/use-account';
 import { useRoute } from './state/use-route';
+import Dialog from './ui/Dialog';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
 import ScreenBoundary from './ui/ScreenBoundary';
@@ -346,18 +347,16 @@ export default function App() {
         {view}
         {loading && <LoadingVeil text={loading} />}
         {notice && (
-          <div className="modal-veil">
-            <section className="modal" role="alertdialog" aria-labelledby="notice-title">
-              <h2 id="notice-title">Link not found</h2>
-              <p>{notice}</p>
-              <div className="modal-actions">
-                <button className="primary" autoFocus onClick={() => closeNotice('songs')}>
-                  Pick a song
-                </button>
-                <button onClick={() => closeNotice('menu')}>Main menu</button>
-              </div>
-            </section>
-          </div>
+          <Dialog titleId="notice-title" onDismiss={() => closeNotice('menu')}>
+            <h2 id="notice-title">Link not found</h2>
+            <p>{notice}</p>
+            <div className="modal-actions">
+              <button className="primary" onClick={() => closeNotice('songs')}>
+                Pick a song
+              </button>
+              <button onClick={() => closeNotice('menu')}>Main menu</button>
+            </div>
+          </Dialog>
         )}
         {welcome && (
           <div className="toast" role="status">

@@ -20,17 +20,10 @@ import { useApp, type Route } from '../state/app-context';
 import { fetchDaily, type Daily } from '../lib/api';
 import { stageArt } from '../lib/stage-art';
 import { sfx } from '../game/sfx';
-import {
-  currentPlayer,
-  lessonStore,
-  listPlayers,
-  saveStore,
-  settingsStore,
-  switchPlayer,
-  tourStore,
-  useCell,
-} from '../state/store';
+import { currentPlayer, lessonStore, saveStore, settingsStore, tourStore, useCell } from '../state/store';
 import { PlayerChip, useHeadingFocus, useMenuKeys } from './common';
+import Dialog from './Dialog';
+import PlayerSwitch from './PlayerSwitch';
 import cover from '../assets/arcade-cover.webp';
 import band from '../assets/warehouse-band.webp';
 import stage from '../assets/concert-stage.webp';
@@ -238,41 +231,7 @@ export default function MainMenu() {
           </h1>
         </div>
         <div className="menu-player">
-          <button className="ghost" aria-expanded={switching} onClick={() => setSwitching(open => !open)}>
-            Switch player
-          </button>
-          {switching && (
-            <div className="player-menu" role="menu" aria-label="Players on this device">
-              {listPlayers().map(player => (
-                <button
-                  key={player.id}
-                  role="menuitem"
-                  disabled={player.id === currentPlayer}
-                  onClick={() => switchPlayer(player.id)}
-                >
-                  <span className="chip-level">{player.level}</span>
-                  <strong>{player.name}</strong>
-                  <em>
-                    {player.id === currentPlayer ? 'Playing now · ' : ''}
-                    {player.bestWpm ? `best ${player.bestWpm.toFixed(1)} WPM` : 'no typing yet'}
-                  </em>
-                </button>
-              ))}
-              <button
-                role="menuitem"
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem('ks:lockerTab', 'Profile');
-                  } catch {
-                    /* optional */
-                  }
-                  app.go({ name: 'locker' });
-                }}
-              >
-                Add or manage players
-              </button>
-            </div>
-          )}
+          <PlayerSwitch open={switching} onToggle={setSwitching} />
           <PlayerChip onClick={() => app.go({ name: 'locker' })} />
         </div>
       </header>
@@ -342,14 +301,13 @@ export default function MainMenu() {
       </footer>
 
       {welcome && (
-        <div className="modal-veil">
-          <form className="modal welcome" onSubmit={finishWelcome(true)} role="dialog" aria-labelledby="welcome-title">
+        <Dialog titleId="welcome-title" onDismiss={() => finishWelcome(false)()}>
+          <form onSubmit={finishWelcome(true)}>
             <p className="eyebrow">Welcome to the band</p>
             <h2 id="welcome-title">What should the crowd call you?</h2>
             <label className="field">
               Stage name
               <input
-                autoFocus
                 maxLength={24}
                 value={name}
                 placeholder="Shredder"
@@ -382,7 +340,7 @@ export default function MainMenu() {
               </button>
             </div>
           </form>
-        </div>
+        </Dialog>
       )}
     </main>
   );

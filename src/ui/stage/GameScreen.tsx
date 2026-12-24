@@ -355,7 +355,7 @@ export default function GameScreen({
 
   // The stage never scrolls. Focus moving to an off-screen control can still scroll a hidden-overflow box, which would push the results heading out of view.
   return (
-    <section
+    <main
       className="stage"
       ref={stage}
       onScroll={event => {
@@ -540,6 +540,6 @@ export default function GameScreen({
           }
         />
       )}
-    </section>
+    </main>
   );
 }

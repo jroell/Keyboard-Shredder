@@ -134,6 +134,11 @@
   background: var(--cyan);
   color: #06222a;
 }
+.lesson.locked {
+  opacity: 1;
+  color: #cfc6e2;
+  background: #ffffff08;
+}
 .lesson-keys span {
   align-self: center;
   color: var(--muted);

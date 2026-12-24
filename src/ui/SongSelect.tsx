@@ -223,8 +223,15 @@ export default function SongSelect() {
         ))}
       </div>
       <div className="songs-layout">
-        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- ARIA listbox */}
-        <ul className="song-list" ref={list} role="listbox" aria-label="Songs">
+        <ul
+          className="song-list"
+          ref={list}
+          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- ARIA listbox
+          role="listbox"
+          aria-label="Songs"
+          tabIndex={0}
+          aria-activedescendant={song ? `song-${song.id}` : undefined}
+        >
           {songs.map((item, itemIndex) => {
             const best = save.records[recordKey(item.id, difficulty)];
             // Arrow keys and Enter are handled for the whole list by useMenuKeys.
@@ -232,6 +239,7 @@ export default function SongSelect() {
               // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
               <li
                 key={item.id}
+                id={`song-${item.id}`}
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
                 role="option"
                 aria-selected={itemIndex === index}
@@ -262,6 +270,7 @@ export default function SongSelect() {
                     {item.intensity ? (
                       <span
                         className="intensity"
+                        role="img"
                         title={`Intensity ${item.intensity} of 5`}
                         aria-label={`Intensity ${item.intensity} of 5`}
                       >
@@ -278,8 +287,9 @@ export default function SongSelect() {
                     <b data-grade={best.grade[0]}>{best.grade}</b>
                   </span>
                 ) : (
-                  <span className="song-best unplayed" aria-label="Not played yet">
-                    –
+                  <span className="song-best unplayed">
+                    <span aria-hidden="true">–</span>
+                    <span className="visually-hidden">Not played yet</span>
                   </span>
                 )}
               </li>

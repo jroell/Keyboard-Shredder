@@ -16,6 +16,12 @@ function retrigger(element: HTMLElement | null, name: string) {
   element.classList.add(name);
 }
 
+/** Steps of 5, so a screen reader is not told about every note. */
+function setValue(meter: HTMLElement, value: number) {
+  const step = String(Math.max(0, Math.min(100, Math.round(value / 5) * 5)));
+  if (meter.getAttribute('aria-valuenow') !== step) meter.setAttribute('aria-valuenow', step);
+}
+
 /** Score, multiplier, streak, crowd and amp meters for one highway. Updated every frame without React renders. */
 const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; showScore: boolean; byRating?: boolean }>(
   function PlayerHud({ label, boostKey, showScore, byRating }, ref) {
@@ -77,6 +83,7 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
           if (crowdValue !== state.crowd && crowd.current) {
             state.crowd = crowdValue;
             crowd.current.style.setProperty('--level', String(crowdValue / 100));
+            setValue(crowd.current, crowdValue);
             crowd.current.dataset.zone = crowdValue < 25 ? 'low' : crowdValue < 65 ? 'mid' : 'high';
           }
           const ampValue = boosting ? scoring.boostRemaining(timeMs) / BOOST_MS : scoring.ampCharge / 100;
@@ -85,6 +92,7 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
           if ((ampRounded !== state.amp || ready !== state.ready || boosting !== state.boost) && amp.current) {
             state.amp = ampRounded;
             amp.current.style.setProperty('--level', String(Math.max(0, Math.min(1, ampValue))));
+            setValue(amp.current, ampValue * 100);
             if (ready !== state.ready) amp.current.dataset.ready = String(ready);
             if (boosting !== state.boost) amp.current.dataset.boost = String(boosting);
             state.ready = ready;
@@ -128,9 +136,9 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
             className="hud-meter crowd"
             ref={crowd}
             data-zone="mid"
-            // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Known gap: no aria-valuenow yet.
             role="meter"
             aria-label="Crowd energy"
+            aria-valuenow={50}
             aria-valuemin={0}
             aria-valuemax={100}
           >
@@ -145,9 +153,9 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
             ref={amp}
             data-ready="false"
             data-boost="false"
-            // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Known gap: no aria-valuenow yet.
             role="meter"
             aria-label="Amp charge"
+            aria-valuenow={0}
             aria-valuemin={0}
             aria-valuemax={100}
           >
