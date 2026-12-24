@@ -63,7 +63,7 @@ export default function PartyResults({ party, scorings, mods, bot, goals, teamSc
                 {scoring.bestCombo > 0 && scoring.misses === 0 && scoring.bestCombo >= scoring.hits
                   ? 'match your full combo'
                   : scoring.bestCombo > 0
-                    ? `beat your ${scoring.bestCombo} streak`
+                    ? `beat your streak of ${scoring.bestCombo}`
                     : 'land your first streak'}
               </p>
             )}

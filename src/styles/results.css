@@ -248,13 +248,13 @@
 }
 @media (max-width: 720px) {
   .results-stats dt {
-    font-size: 0.56rem;
-    letter-spacing: 0.04em;
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
   }
 }
 @media (max-height: 520px) {
   .results-stats dt {
-    font-size: 0.5rem;
+    font-size: 0.6rem;
     letter-spacing: 0.02em;
   }
 }
@@ -399,7 +399,7 @@
   color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
-  font-size: 0.62rem;
+  font-size: 0.68rem;
 }
 .timeline-row [data-tone='clean'] {
   border-color: var(--green);
@@ -644,6 +644,11 @@
     text-align: left;
   }
 }
+@media (hover: none) and (pointer: coarse) {
+  .trouble-spots button {
+    min-height: 44px;
+  }
+}
 .timeline-key {
   font-size: 0.74rem;
   color: var(--muted);
@@ -733,7 +738,7 @@
   font-size: 0.9rem;
 }
 .timeline-row button em {
-  font: 600 0.6rem var(--body);
+  font: 600 0.68rem var(--body);
   font-style: normal;
   color: var(--text);
   white-space: nowrap;

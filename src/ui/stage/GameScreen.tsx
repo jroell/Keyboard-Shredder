@@ -260,7 +260,7 @@ export default function GameScreen({
                   streak >= players[index].events.length && streak > 0
                     ? 'Match your full combo'
                     : streak > 0
-                      ? `Beat your ${streak} streak`
+                      ? `Beat your streak of ${streak}`
                       : 'Land your first streak',
                   'note',
                   index,
