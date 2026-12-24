@@ -81,8 +81,7 @@ The recordings and charts live under `catalog/`. Keep that directory alongside t
 ## Verify changes
 
 ```sh
-npm run lint
-npm test
+npm run check
 npm run test:analysis
 npx playwright install chromium firefox
 npm run build

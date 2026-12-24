@@ -18,7 +18,7 @@ Use two-space indent and single quotes. Use PascalCase component files and camel
 
 ## Testing
 
-Run `npm run lint` for the TypeScript check. Run `npm test` for unit tests in `tests/*.test.ts`, run with node:test through tsx. Run `npm run test:e2e` for the Playwright suite `tests/game.spec.ts` against the production build. `tests/helpers/player.ts` plays a song through real key events for browser tests. For gameplay changes, play a song and check input, scoring and the results screen. For online changes, open the invite in a second browser context.
+Run `npm run check` before a commit: oxlint (`lint`), tsc (`typecheck`), unit tests and the production build. Run `npm test` for unit tests in `tests/*.test.ts`, run with node:test through tsx. Run `npm run test:e2e` for the Playwright suite `tests/game.spec.ts` against the production build. `tests/helpers/player.ts` plays a song through real key events for browser tests. For gameplay changes, play a song and check input, scoring and the results screen. For online changes, open the invite in a second browser context.
 
 ## Commits
 
