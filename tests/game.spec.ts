@@ -834,6 +834,22 @@ test.describe('Generated music', () => {
   });
 });
 
+test('With the music service offline, the Create a track screen says so and offers Quick play.', async ({
+  page,
+  game,
+}) => {
+  await page.route('**/api/config', async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), musicEnabled: false } });
+  });
+  await seedPlayer(page);
+  await page.goto(`${game.url}/create`);
+  await expect(heading(page, 'Making tracks is offline')).toBeVisible();
+  await expect(button(page, 'Generate track')).toHaveCount(0);
+  await button(page, 'Open quick play').click();
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+});
+
 test('The generation API returns HTTP 403 for a guest requesting a 30-second track.', async ({ page, game }) => {
   await openMenu(page, game.url);
   const response = await page.request.post(game.url + '/api/generations', {

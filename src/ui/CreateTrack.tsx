@@ -113,7 +113,15 @@ export default function CreateTrack() {
       onBack={() => app.back({ name: 'menu' })}
       className="create-screen"
     >
-      {!allowed && app.user === undefined ? (
+      {app.config && !app.config.musicEnabled ? (
+        <section className="panel">
+          <h2>Making tracks is offline</h2>
+          <p>The music service is not connected right now. Every song in Quick play still works.</p>
+          <button className="primary big" onClick={() => app.go({ name: 'songs' })}>
+            Open quick play
+          </button>
+        </section>
+      ) : !allowed && app.user === undefined ? (
         <p role="status" className="loading-line">
           Checking your account…
         </p>
@@ -158,6 +166,11 @@ export default function CreateTrack() {
           <button className="primary big" disabled={!prompt.trim() || busy || generating}>
             Generate track
           </button>
+          {!!app.config && (
+            <p className="hint">
+              You can make {app.config.tracksPerDay} {app.config.tracksPerDay === 1 ? 'track' : 'tracks'} a day.
+            </p>
+          )}
           {generating && (
             <div className="job" role="status">
               <p>{reconnecting ? 'Reconnecting to the studio…' : stageText[job.stage as keyof typeof stageText]}</p>
@@ -178,11 +191,16 @@ export default function CreateTrack() {
           {job?.stage === 'failed' && (
             <div className="error" role="alert">
               <p>{job.error || 'Track generation failed.'}</p>
-              {job.canRetryChart && (
-                <button type="button" disabled={busy} onClick={() => void retry()}>
-                  Retry chart analysis
+              <div className="error-actions">
+                {job.canRetryChart && (
+                  <button type="button" disabled={busy} onClick={() => void retry()}>
+                    Retry chart analysis
+                  </button>
+                )}
+                <button type="button" onClick={() => app.go({ name: 'songs' })}>
+                  Open quick play
                 </button>
-              )}
+              </div>
             </div>
           )}
           {error && (

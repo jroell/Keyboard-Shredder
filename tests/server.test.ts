@@ -47,7 +47,7 @@ async function startServer(env: Record<string, string>) {
         reject(new Error(`Server exited with code ${code}. ${output}`));
       }, reject);
     });
-    return { origin: `http://127.0.0.1:${port}`, stop };
+    return { origin: `http://127.0.0.1:${port}`, stop, log: () => output };
   } catch (error) {
     await stop();
     throw error;
@@ -162,6 +162,148 @@ test(
     } finally {
       await server.stop();
       rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+function studio(origin: string, player: string) {
+  const send = async (path: string, body?: object) => {
+    const response = await fetch(origin + '/api/generations' + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { authorization: `Bearer ${player}`, 'content-type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      signal: AbortSignal.timeout(5000),
+    });
+    return { status: response.status, body: (await response.json()) as { id: string; stage?: string; error?: string } };
+  };
+  return {
+    make: (key: string) => send('', { prompt: 'Blues riff', durationSeconds: 30, key: `request-${player}-${key}` }),
+    retry: (id: string) => send(`/${id}/retry`, {}),
+    async failed(id: string) {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        const { body } = await send(`/${id}`);
+        if (body.stage === 'failed') return body.error;
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error(`Track ${id} did not fail within 5 seconds.`);
+    },
+  };
+}
+
+test(
+  'Making tracks stops at 3 per account and 4 in total within 24 hours, on a database from before the limits.',
+  { timeout: 60_000 },
+  async () => {
+    const data = mkdtempSync(join(tmpdir(), 'shredder-server-'));
+    const db = new DatabaseSync(join(data, 'library.sqlite'));
+    db.exec(`
+      CREATE TABLE jobs (
+        id TEXT PRIMARY KEY, owner TEXT NOT NULL, prompt TEXT NOT NULL, seconds INTEGER NOT NULL,
+        request_key TEXT NOT NULL, stage TEXT NOT NULL, error TEXT, duration_ms INTEGER,
+        audio_hash TEXT, chart_hash TEXT, model TEXT NOT NULL, separating INTEGER NOT NULL DEFAULT 0, UNIQUE(owner, request_key)
+      );
+      INSERT INTO jobs (id, owner, prompt, seconds, request_key, stage, model)
+      VALUES ('old-track', 'test-one', 'Old riff', 30, 'old-request-key', 'failed', 'fixture');
+    `);
+    mkdirSync(join(data, 'old-track'));
+    writeFileSync(join(data, 'old-track', 'master.mp3'), 'master.mp3');
+    // The audio tools are switched off, so every track fails at once.
+    const server = await startServer({
+      SONG_DATA_DIR: data,
+      LOCAL_TEST_AUTH: '1',
+      FIXTURE_MUSIC: '1',
+      UV_BIN: '/usr/bin/false',
+      MAX_TRACKS_PER_DAY: '4',
+    });
+    try {
+      const one = studio(server.origin, 'test-one');
+      const two = studio(server.origin, 'test-two');
+      const first = await one.make('a');
+      assert.equal(first.status, 202);
+      assert.equal((await one.make('a')).body.id, first.body.id);
+      assert.equal((await one.make('b')).status, 202);
+      assert.equal((await one.make('c')).status, 202);
+      assert.deepEqual(await one.make('d'), {
+        status: 429,
+        body: { error: 'You have made 3 tracks in the last 24 hours. Try again tomorrow.' },
+      });
+      assert.equal((await two.make('a')).status, 202);
+      assert.deepEqual(await two.make('b'), {
+        status: 429,
+        body: { error: 'The studio has reached its limit for today. Try again tomorrow.' },
+      });
+      const rows = db.prepare("SELECT COUNT(*) AS made FROM jobs WHERE id <> 'old-track'").get();
+      assert.equal(rows?.made, 4);
+
+      // A day later the same account can make tracks again.
+      db.prepare('UPDATE jobs SET created_at = created_at - ?').run(24 * 60 * 60 * 1000 + 1);
+      assert.equal((await one.make('d')).status, 202);
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        assert.equal((await one.retry('old-track')).status, 202);
+        await one.failed('old-track');
+      }
+      assert.deepEqual(await one.retry('old-track'), {
+        status: 429,
+        body: { error: 'This track has failed too many times. Start a new one.' },
+      });
+    } finally {
+      db.close();
+      await server.stop();
+      rmSync(data, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  'A rejected music key is logged, tells the player that making tracks is offline and uses up none of their 3 tracks.',
+  { timeout: 60_000 },
+  async () => {
+    const data = mkdtempSync(join(tmpdir(), 'shredder-server-'));
+    const refuse = `globalThis.fetch = async () => new Response('{}', { status: 401 });`;
+    const server = await startServer({
+      SONG_DATA_DIR: data,
+      LOCAL_TEST_AUTH: '1',
+      ELEVENLABS_API_KEY: 'not-a-real-key',
+      NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent(refuse)}`,
+    });
+    try {
+      const player = studio(server.origin, 'test-player');
+      for (const key of ['a', 'b', 'c', 'd']) {
+        const { status, body } = await player.make(key);
+        assert.equal(status, 202, key);
+        assert.equal(
+          await player.failed(body.id),
+          'Making tracks is offline right now. Every song in Quick play still works.',
+        );
+      }
+      assert.match(server.log(), /ElevenLabs rejected ELEVENLABS_API_KEY with HTTP 401/);
+      assert.doesNotMatch(server.log(), /not-a-real-key/);
+    } finally {
+      await server.stop();
+      rmSync(data, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  'Without a music key the server refuses new tracks with HTTP 503 and says so in its log.',
+  { timeout: 60_000 },
+  async () => {
+    const data = mkdtempSync(join(tmpdir(), 'shredder-server-'));
+    const server = await startServer({ SONG_DATA_DIR: data, LOCAL_TEST_AUTH: '1' });
+    try {
+      const config = await (await fetch(server.origin + '/api/config')).json();
+      assert.equal(config.musicEnabled, false);
+      assert.equal(config.tracksPerDay, 3);
+      assert.deepEqual(await studio(server.origin, 'test-player').make('a'), {
+        status: 503,
+        body: { error: 'Making tracks is offline right now. Every song in Quick play still works.' },
+      });
+      assert.match(server.log(), /ELEVENLABS_API_KEY is not set/);
+    } finally {
+      await server.stop();
+      rmSync(data, { recursive: true, force: true });
     }
   },
 );

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import type { Chart, Job, Song } from '../shared/song';
 import { loadCatalog, playbackStems } from './catalog';
 import { buildChart } from './charts';
-import { analyze, atomicWrite, compose, model, preparePlaybackStems, separate } from './music';
+import { analyze, atomicWrite, compose, model, MusicRefused, preparePlaybackStems, separate } from './music';
 
 type Row = {
   id: string;
@@ -21,10 +21,15 @@ type Row = {
   chart_hash: string | null;
   model: string;
   separating: number;
+  created_at: number | null;
+  retries: number;
 };
+const DAY_MS = 24 * 60 * 60 * 1000;
+const MAX_RETRIES = 3;
 const digest = (data: Buffer | string) => createHash('sha256').update(data).digest('hex');
 
-export function createJobStore() {
+/** A recording costs money, so each account and the whole site have a limit for any 24 hours. */
+export function createJobStore(limits: { perUser: number; perDay: number }) {
   const root = resolve(process.env.SONG_DATA_DIR || '.song-data');
   mkdirSync(root, { recursive: true, mode: 0o700 });
   const catalog = loadCatalog();
@@ -37,6 +42,13 @@ export function createJobStore() {
       audio_hash TEXT, chart_hash TEXT, model TEXT NOT NULL, separating INTEGER NOT NULL DEFAULT 0, UNIQUE(owner, request_key)
     );
   `);
+  // Databases made before the limits lack these. Their rows keep a null date and do not count.
+  const columns = db.prepare('PRAGMA table_info(jobs)').all() as { name: string }[];
+  const addColumn = (name: string, type: string) => {
+    if (!columns.some(column => column.name === name)) db.exec(`ALTER TABLE jobs ADD COLUMN ${name} ${type}`);
+  };
+  addColumn('created_at', 'INTEGER');
+  addColumn('retries', 'INTEGER NOT NULL DEFAULT 0');
   const get = (owner: string, id: string) =>
     db.prepare('SELECT * FROM jobs WHERE owner = ? AND id = ?').get(owner, id) as Row | undefined;
   const dir = (id: string) => join(root, id);
@@ -114,6 +126,9 @@ export function createJobStore() {
             }),
           );
         } catch (error) {
+          // The service made nothing and charged nothing, so the attempt does not count.
+          if (error instanceof MusicRefused && !existsSync(join(folder, 'master.mp3')))
+            db.prepare('UPDATE jobs SET created_at = NULL WHERE id = ?').run(row.id);
           const message = error instanceof Error ? error.message.split('\n')[0] : '';
           console.error('Generation failed', row.id, error instanceof Error ? error.name : 'Unknown error', message);
           stage(
@@ -152,17 +167,29 @@ export function createJobStore() {
       const existing = db.prepare('SELECT * FROM jobs WHERE owner = ? AND request_key = ?').get(owner, key) as
         | Row
         | undefined;
-      if (existing) return existing.prompt === prompt && existing.seconds === seconds ? summary(existing) : undefined;
+      if (existing)
+        return existing.prompt === prompt && existing.seconds === seconds ? summary(existing) : 'key-reused';
+      const now = Date.now();
+      const recent = db
+        .prepare(
+          'SELECT COUNT(*) AS total, COUNT(CASE WHEN owner = ? THEN 1 END) AS own FROM jobs WHERE created_at > ?',
+        )
+        .get(owner, now - DAY_MS) as { total: number; own: number };
+      if (recent.own >= limits.perUser) return 'account-limit';
+      if (recent.total >= limits.perDay) return 'site-limit';
       const id = randomUUID();
       db.prepare(
-        "INSERT INTO jobs (id, owner, prompt, seconds, request_key, model, stage) VALUES (?, ?, ?, ?, ?, ?, 'queued')",
-      ).run(id, owner, prompt, seconds, key, process.env.FIXTURE_MUSIC === '1' ? 'fixture' : model);
+        "INSERT INTO jobs (id, owner, prompt, seconds, request_key, model, created_at, stage) VALUES (?, ?, ?, ?, ?, ?, ?, 'queued')",
+      ).run(id, owner, prompt, seconds, key, process.env.FIXTURE_MUSIC === '1' ? 'fixture' : model, now);
       kick();
       return { id, stage: 'queued' } as Job;
     },
     retry(owner: string, id: string) {
       const row = get(owner, id);
-      if (row?.stage !== 'failed' || !existsSync(join(dir(id), 'master.mp3'))) return undefined;
+      if (row?.stage !== 'failed' || !existsSync(join(dir(id), 'master.mp3'))) return 'no-recording';
+      // Splitting the recording into parts is a paid request too.
+      if (row.retries >= MAX_RETRIES) return 'retry-limit';
+      db.prepare('UPDATE jobs SET retries = retries + 1 WHERE id = ?').run(id);
       stage(id, 'queued');
       kick();
       return { id, stage: 'queued' } as Job;

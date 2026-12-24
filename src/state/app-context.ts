@@ -14,6 +14,8 @@ export type Config = {
   firebase: FirebaseOptions | null;
   localTest: boolean;
   musicEnabled: boolean;
+  /** How many tracks one account can make in 24 hours. */
+  tracksPerDay: number;
   guest?: boolean;
 };
 

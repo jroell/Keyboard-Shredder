@@ -8,6 +8,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { initializeApp } from 'firebase-admin/app';
 import { resolve } from 'node:path';
 import { createJobStore } from './backend/jobs';
+import { musicOffline } from './backend/music';
 import { dailyChallenge, dailyKey } from './shared/daily';
 import { TOUR_VENUES } from './shared/tour';
 import { isDifficulty } from './shared/difficulty';
@@ -28,8 +29,20 @@ const authDomain = process.env.FIREBASE_AUTH_DOMAIN;
 const firebase = projectId && apiKey && authDomain ? { projectId, apiKey, authDomain } : null;
 const admin = firebase && !localTest ? getAuth(initializeApp({ projectId })) : null;
 if (process.env.FIXTURE_MUSIC === '1' && !localTest) throw new Error('Fixture music requires loopback test auth.');
+const musicEnabled = !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1';
+if (!musicEnabled) console.warn('ELEVENLABS_API_KEY is not set. Making tracks is offline.');
+function limitFrom(name: string, fallback: number) {
+  const value = process.env[name];
+  if (!value) return fallback;
+  if (!/^\d{1,6}$/.test(value)) throw new Error(`${name} must be a whole number, not "${value}".`);
+  return Number(value);
+}
+const trackLimits = {
+  perUser: limitFrom('MAX_TRACKS_PER_USER', 3),
+  perDay: limitFrom('MAX_TRACKS_PER_DAY', 20),
+};
 const app = express();
-const store = createJobStore();
+const store = createJobStore(trackLimits);
 const profiles = createProfileStore();
 const leaderboard = createLeaderboard();
 const catalogIds = store.catalogIds();
@@ -86,7 +99,8 @@ app.get('/api/config', (_request, response) => {
     localTest,
     guest: true,
     ...(authEmulator ? { authEmulator: 'http://' + authEmulator } : {}),
-    musicEnabled: !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1',
+    musicEnabled,
+    tracksPerDay: trackLimits.perUser,
   });
 });
 
@@ -233,10 +247,19 @@ app.post('/api/generations', (request, response) => {
       .status(400)
       .json({ error: 'Enter a music description of 1 to 500 characters and select a track length.' });
   }
+  if (!musicEnabled) return response.status(503).json({ error: musicOffline });
   const job = store.enqueue(response.locals.uid, prompt.trim(), durationSeconds, key);
-  return job
-    ? response.status(202).json(job)
-    : response.status(409).json({ error: 'This request key was already used for a different song.' });
+  if (job === 'key-reused') {
+    return response.status(409).json({ error: 'This request key was already used for a different song.' });
+  }
+  if (job === 'account-limit') {
+    const made = `${trackLimits.perUser} ${trackLimits.perUser === 1 ? 'track' : 'tracks'}`;
+    return response.status(429).json({ error: `You have made ${made} in the last 24 hours. Try again tomorrow.` });
+  }
+  if (job === 'site-limit') {
+    return response.status(429).json({ error: 'The studio has reached its limit for today. Try again tomorrow.' });
+  }
+  return response.status(202).json(job);
 });
 app.get('/api/generations/:id', (request, response) => {
   const job = store.job(response.locals.uid, request.params.id);
@@ -247,9 +270,13 @@ app.post('/api/generations/:id/retry', (request, response) => {
     return response.status(403).json({ error: 'Sign in to create your own tracks.' });
   }
   const job = store.retry(response.locals.uid, request.params.id);
-  return job
-    ? response.status(202).json(job)
-    : response.status(409).json({ error: 'No saved recording is available for analysis.' });
+  if (job === 'no-recording') {
+    return response.status(409).json({ error: 'No saved recording is available for analysis.' });
+  }
+  if (job === 'retry-limit') {
+    return response.status(429).json({ error: 'This track has failed too many times. Start a new one.' });
+  }
+  return response.status(202).json(job);
 });
 app.get('/api/songs', (_request, response) => response.json(store.library(response.locals.uid)));
 app.get('/api/songs/:id', async (request, response) => {

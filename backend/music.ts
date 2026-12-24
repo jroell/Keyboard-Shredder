@@ -6,6 +6,10 @@ import { unzipSync } from 'fflate';
 
 const exec = promisify(execFile);
 export const model = 'music_v2_5';
+export const musicOffline = 'Making tracks is offline right now. Every song in Quick play still works.';
+
+/** The music service turned a request down, so it made nothing. */
+export class MusicRefused extends Error {}
 
 export async function atomicWrite(file: string, data: Uint8Array | string) {
   await writeFile(file + '.partial', data);
@@ -14,7 +18,10 @@ export async function atomicWrite(file: string, data: Uint8Array | string) {
 
 async function musicRequest(endpoint: string, body: string | FormData, limit: number) {
   const key = process.env.ELEVENLABS_API_KEY;
-  if (!key) throw new Error('Music generation is unavailable. Configure the server music key.');
+  if (!key) {
+    console.error('ELEVENLABS_API_KEY is not set. Making tracks is offline.');
+    throw new MusicRefused(musicOffline);
+  }
   const headers: Record<string, string> = { 'xi-api-key': key };
   if (typeof body === 'string') headers['Content-Type'] = 'application/json';
   const response = await fetch('https://api.elevenlabs.io/v1/music' + endpoint, {
@@ -25,7 +32,11 @@ async function musicRequest(endpoint: string, body: string | FormData, limit: nu
   });
   if (!response.ok || !response.body) {
     await response.body?.cancel();
-    throw new Error(`The music service returned HTTP ${response.status}. Try again later.`);
+    if (response.status === 401 || response.status === 403) {
+      console.error(`ElevenLabs rejected ELEVENLABS_API_KEY with HTTP ${response.status}. Making tracks is offline.`);
+      throw new MusicRefused(musicOffline);
+    }
+    throw new MusicRefused(`The music service returned HTTP ${response.status}. Try again later.`);
   }
   const chunks: Uint8Array[] = [];
   let size = 0;
