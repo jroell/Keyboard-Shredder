@@ -40,6 +40,8 @@ async function authenticate(token: string) {
   }
 }
 const duels = attachDuels(server, authenticate, store, profiles);
+// Express 5 answers 404 for any path with a dot folder in it, and the default data folder is .song-data.
+const sendOptions = { dotfiles: 'allow' } as const;
 const scoreWindowMs = 10 * 60 * 1000;
 const scoreLimits = new Map<string, { expires: number; count: number }>();
 
@@ -85,44 +87,40 @@ app.post('/api/scores', (request, response, next) => {
     return response.status(429).json({ error: 'Too many score submissions. Try again in a few minutes.' });
   }
   next();
-}, express.json({ limit: '400kb' }), async (request, response, next) => {
+}, express.json({ limit: '400kb' }), async (request, response) => {
   const uid = response.locals.uid;
   const input = request.body ?? {};
   const { songId, difficulty, daily } = input;
-  try {
-    const assets = typeof songId === 'string' ? store.assets(uid, songId) : undefined;
-    if (assets?.song.model !== 'starter-setlist') {
-      return response.status(400).json({ error: 'Only setlist songs have leaderboards.' });
-    }
-    if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
-    const chart = JSON.parse(await assets.chart()) as Chart;
-    const result = replayRun(chart, input);
-    if (result.ok === false) return response.status(400).json({ error: result.error });
-    const mods = normalizeMods(input.mods);
-    if (!isRanked(mods)) return response.status(400).json({ error: 'Slow-mo runs are not ranked.' });
-    if (typeof daily === 'string') {
-      const now = Date.now();
-      const dayMs = 24 * 60 * 60 * 1000;
-      const allowedDates = [-dayMs, 0, dayMs].map(offset => dailyKey(new Date(now + offset)));
-      if (!allowedDates.includes(daily)) return response.status(400).json({ error: 'Choose a current daily challenge.' });
-      const challenge = dailyChallenge(daily, catalogIds);
-      const dailyMods = normalizeMods(challenge.mods);
-      if (songId !== challenge.songId || difficulty !== challenge.difficulty ||
-          mods.length !== dailyMods.length || mods.some((mod, i) => mod !== dailyMods[i])) {
-        return response.status(400).json({ error: 'This run does not match the daily challenge.' });
-      }
-    }
-    const { name } = profiles.get(uid);
-    const placement = leaderboard.submit(scoreBoard(songId, difficulty, mods), uid, name, result);
-    const dailyPlacement = typeof daily === 'string' ? leaderboard.submit('daily:' + daily, uid, name, result) : null;
-    const { score, rating, stars } = result;
-    return response.json({
-      score, rating, stars, ...placement,
-      ...(dailyPlacement ? { daily: { rank: dailyPlacement.rank, best: dailyPlacement.best } } : {}),
-    });
-  } catch (error) {
-    return next(error);
+  const assets = typeof songId === 'string' ? store.assets(uid, songId) : undefined;
+  if (assets?.song.model !== 'starter-setlist') {
+    return response.status(400).json({ error: 'Only setlist songs have leaderboards.' });
   }
+  if (!isDifficulty(difficulty)) return response.status(400).json({ error: 'Choose a valid difficulty.' });
+  const chart = JSON.parse(await assets.chart()) as Chart;
+  const result = replayRun(chart, input);
+  if (result.ok === false) return response.status(400).json({ error: result.error });
+  const mods = normalizeMods(input.mods);
+  if (!isRanked(mods)) return response.status(400).json({ error: 'Slow-mo runs are not ranked.' });
+  if (typeof daily === 'string') {
+    const now = Date.now();
+    const dayMs = 24 * 60 * 60 * 1000;
+    const allowedDates = [-dayMs, 0, dayMs].map(offset => dailyKey(new Date(now + offset)));
+    if (!allowedDates.includes(daily)) return response.status(400).json({ error: 'Choose a current daily challenge.' });
+    const challenge = dailyChallenge(daily, catalogIds);
+    const dailyMods = normalizeMods(challenge.mods);
+    if (songId !== challenge.songId || difficulty !== challenge.difficulty ||
+        mods.length !== dailyMods.length || mods.some((mod, i) => mod !== dailyMods[i])) {
+      return response.status(400).json({ error: 'This run does not match the daily challenge.' });
+    }
+  }
+  const { name } = profiles.get(uid);
+  const placement = leaderboard.submit(scoreBoard(songId, difficulty, mods), uid, name, result);
+  const dailyPlacement = typeof daily === 'string' ? leaderboard.submit('daily:' + daily, uid, name, result) : null;
+  const { score, rating, stars } = result;
+  return response.json({
+    score, rating, stars, ...placement,
+    ...(dailyPlacement ? { daily: { rank: dailyPlacement.rank, best: dailyPlacement.best } } : {}),
+  });
 });
 app.get('/api/scores/:songId/:difficulty', (request, response) => {
   const { songId, difficulty } = request.params;
@@ -164,17 +162,16 @@ app.post('/api/duels/:id/leave', (request, response) => {
   duels.leave(request.params.id, response.locals.uid);
   return response.sendStatus(204);
 });
-app.get('/api/duels/:id/track', async (request, response, next) => {
+app.get('/api/duels/:id/track', async (request, response) => {
   const assets = duels.assets(request.params.id, response.locals.uid);
   if (!assets) return response.status(404).json({ error: 'Join this duel to access the track.' });
-  try { return response.json({ song: assets.song, chart: JSON.parse(await assets.chart()) }); }
-  catch (error) { return next(error); }
+  return response.json({ song: assets.song, chart: JSON.parse(await assets.chart()) });
 });
-app.get('/api/duels/:id/audio/:stem?', (request, response) => {
+app.get('/api/duels/:id/audio{/:stem}', (request, response) => {
   const assets = duels.assets(request.params.id, response.locals.uid);
   const { stem } = request.params;
   const path = stem === 'lead' || stem === 'backing' ? assets?.stems?.[stem] : stem ? undefined : assets?.audio;
-  return path ? response.sendFile(path) : response.status(404).json({ error: 'Join this duel to access the track.' });
+  return path ? response.sendFile(path, sendOptions) : response.status(404).json({ error: 'Join this duel to access the track.' });
 });
 app.post('/api/generations', (request, response) => {
   if (response.locals.uid.startsWith('guest:')) {
@@ -200,27 +197,23 @@ app.post('/api/generations/:id/retry', (request, response) => {
   return job ? response.status(202).json(job) : response.status(409).json({ error: 'No saved recording is available for analysis.' });
 });
 app.get('/api/songs', (_request, response) => response.json(store.library(response.locals.uid)));
-app.get('/api/songs/:id', async (request, response, next) => {
+app.get('/api/songs/:id', async (request, response) => {
   const assets = store.assets(response.locals.uid, request.params.id);
   if (!assets) return response.status(404).json({ error: 'Song not found.' });
-  try {
-    return response.json({ song: assets.song, chart: JSON.parse(await assets.chart()) });
-  } catch (error) {
-    return next(error);
-  }
+  return response.json({ song: assets.song, chart: JSON.parse(await assets.chart()) });
 });
-app.get('/api/songs/:id/audio/:stem?', (request, response) => {
+app.get('/api/songs/:id/audio{/:stem}', (request, response) => {
   const assets = store.assets(response.locals.uid, request.params.id);
   const { stem } = request.params;
   const path = stem === 'lead' || stem === 'backing' ? assets?.stems?.[stem] : stem ? undefined : assets?.audio;
-  return path ? response.sendFile(path) : response.status(404).json({ error: 'Audio not found.' });
+  return path ? response.sendFile(path, sendOptions) : response.status(404).json({ error: 'Audio not found.' });
 });
 app.use('/api', (_request, response) => response.status(404).json({ error: 'API route not found.' }));
 
 if (process.env.NODE_ENV === 'production') {
   const frontend = resolve(process.env.STATIC_DIR || 'dist');
   app.use(express.static(frontend));
-  app.get('*', (_request, response) => response.sendFile(resolve(frontend, 'index.html')));
+  app.get('/{*path}', (_request, response) => response.sendFile(resolve(frontend, 'index.html'), sendOptions));
 } else {
   const { createServer } = await import('vite');
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' });

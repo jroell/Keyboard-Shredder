@@ -61,7 +61,7 @@ const test = base.extend<{ game: GameServer; fixtureMusic: boolean; failFirstSep
   fixtureMusic: [false, { option: true }],
   failFirstSeparation: [false, { option: true }],
   game: async ({ fixtureMusic, failFirstSeparation }, use, info) => {
-    const data = await mkdtemp(join(tmpdir(), 'ks-e2e-'));
+    const data = await mkdtemp(join(tmpdir(), '.ks-e2e-'));
     let server: Awaited<ReturnType<typeof launch>> | undefined;
     try {
       server = await launch(data, fixtureMusic, failFirstSeparation);
