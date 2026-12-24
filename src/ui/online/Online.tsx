@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { duelPath } from '../../../shared/routes';
 import type { Difficulty } from '../../../shared/song';
 import { settingsStore, useCell } from '../../state/store';
 import GameScreen from '../stage/GameScreen';
@@ -35,7 +36,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     input,
     startPerf,
   } = useDuel(invite, initialCoop);
-  const inviteLink = duel ? `${location.origin}${location.pathname}?duel=${duel.id}` : '';
+  const inviteLink = duel ? location.origin + duelPath(duel.id) : '';
   function copy() {
     if (!navigator.clipboard) {
       setStatus('Select and copy the invite link.');

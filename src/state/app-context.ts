@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react';
 import type { FirebaseOptions } from 'firebase/app';
 import type { Auth, User } from 'firebase/auth';
 import type { Profile } from '../../shared/duel';
+import type { ScreenName } from '../../shared/routes';
 import type { Song } from '../../shared/song';
 import type { TypingLesson } from '../../shared/typing';
 import type { Recording } from '../lib/recording';
@@ -16,18 +17,6 @@ export type Config = {
   guest?: boolean;
 };
 
-type ScreenName =
-  | 'title'
-  | 'menu'
-  | 'songs'
-  | 'tour'
-  | 'academy'
-  | 'party'
-  | 'online'
-  | 'locker'
-  | 'settings'
-  | 'create';
-
 export type Route =
   | { name: Exclude<ScreenName, 'online'> }
   | { name: 'online'; invite: string; coop: boolean }
@@ -40,6 +29,8 @@ type AppApi = {
   songs: Song[];
   profile?: Profile;
   go: (route: Route) => void;
+  /** Leaves this screen for the one it was opened from. */
+  back: (route: Route) => void;
   launch: (songId: string, setup: RunSetup, back: Route) => Promise<void>;
   startLesson: (lesson: TypingLesson, back?: Route) => Promise<void>;
   refreshSongs: () => Promise<void>;

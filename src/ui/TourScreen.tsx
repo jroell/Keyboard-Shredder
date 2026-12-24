@@ -51,7 +51,7 @@ export default function TourScreen() {
     <Screen
       title="World tour"
       eyebrow={`${cleared} of ${TOUR_TRACKS.length} songs cleared`}
-      onBack={() => app.go({ name: 'menu' })}
+      onBack={() => app.back({ name: 'menu' })}
       className="tour-screen"
       actions={
         <>

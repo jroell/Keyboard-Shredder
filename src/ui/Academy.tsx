@@ -104,7 +104,7 @@ export default function Academy() {
     <Screen
       title="Typing academy"
       eyebrow={`${passed} of ${TYPING_LESSONS.length} lessons passed`}
-      onBack={() => app.go({ name: 'menu' })}
+      onBack={() => app.back({ name: 'menu' })}
       className="academy-screen"
     >
       {typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches && (

@@ -23,6 +23,27 @@ function load(id: string) {
   return entry;
 }
 
+let waiting = false;
+
+/**
+ * Starts the loaded excerpt. A page opened straight on a list has had no key press or tap yet, so the browser refuses
+ * to play sound. The first one starts it.
+ */
+function start() {
+  player?.play().catch((reason: unknown) => {
+    if (waiting || !(reason instanceof DOMException) || reason.name !== 'NotAllowedError') return;
+    waiting = true;
+    const first = new AbortController();
+    const retry = () => {
+      waiting = false;
+      first.abort();
+      if (playing && playing === wanted) start();
+    };
+    window.addEventListener('pointerup', retry, { signal: first.signal });
+    window.addEventListener('keydown', retry, { signal: first.signal });
+  });
+}
+
 /** Plays a looping excerpt of a song while it is highlighted in a list. */
 export function previewSong(id: string, volume: number) {
   if (wanted === id && playing === id && player && !player.paused) {
@@ -48,7 +69,7 @@ export function previewSong(id: string, volume: number) {
       const begin = () => {
         if (!player || wanted !== id) return;
         if (Number.isFinite(player.duration) && player.duration > 20) player.currentTime = player.duration * 0.3;
-        void player.play().catch(() => {});
+        start();
         const started = performance.now();
         const rise = () => {
           if (!player || wanted !== id) return;

@@ -37,7 +37,7 @@ type Props = {
 };
 
 function challengeLink(songId: string, difficulty: string, score: number, name: string, mods: string[]) {
-  const link = new URL(location.origin + location.pathname);
+  const link = new URL(location.origin);
   link.searchParams.set('c', [songId, difficulty, score, name.slice(0, 24) || 'A friend', mods.join('+')].join('~'));
   return link.href;
 }

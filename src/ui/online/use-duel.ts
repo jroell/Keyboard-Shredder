@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import type { Duel, LaneInput, Reply } from '../../../shared/duel';
+import { duelPath } from '../../../shared/routes';
 import { gradeFor } from '../../../shared/rating';
 import { call, token } from '../../lib/api';
 import { loadRecording, type Recording } from '../../lib/recording';
@@ -22,6 +23,7 @@ export function useDuel(invite: string, initialCoop: boolean) {
   const [syncing, setSyncing] = useState(true);
   const socket = useRef<Socket>(null);
   const roomId = useRef(invite);
+  const inRoom = useRef(false);
   const serverOffset = useRef(0);
   const refresh = useRef(app.refreshProfile);
   refresh.current = app.refreshProfile;
@@ -86,6 +88,8 @@ export function useDuel(invite: string, initialCoop: boolean) {
     });
     return () => {
       active = false;
+      // The browser's Back button leaves the game too. A reload does not run this, so it can rejoin.
+      if (inRoom.current) client.emit('leave-duel', () => {});
       client.disconnect();
       socket.current = null;
     };
@@ -96,8 +100,9 @@ export function useDuel(invite: string, initialCoop: boolean) {
     if (reply.error) throw new Error(reply.error);
     if (reply.id) {
       roomId.current = reply.id;
+      inRoom.current = true;
       setSlot(reply.slot);
-      history.replaceState(null, '', `?duel=${reply.id}`);
+      history.replaceState(history.state, '', duelPath(reply.id));
     }
   }
 
@@ -137,7 +142,7 @@ export function useDuel(invite: string, initialCoop: boolean) {
     } catch {
       /* The room times out on its own. */
     } finally {
-      app.go(initialCoop ? { name: 'tour' } : { name: 'menu' });
+      app.back(initialCoop ? { name: 'tour' } : { name: 'menu' });
     }
   }
   const cooperative = duel?.mode === 'coop';

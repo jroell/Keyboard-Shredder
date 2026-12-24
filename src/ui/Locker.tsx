@@ -93,7 +93,7 @@ export default function Locker() {
     <Screen
       title="Locker"
       eyebrow={`Level ${level.level} · ${level.title}`}
-      onBack={() => app.go({ name: 'menu' })}
+      onBack={() => app.back({ name: 'menu' })}
       className="locker-screen"
     >
       <div className="level-banner">

@@ -265,8 +265,6 @@ test('A first-time guest clears River Amp on Easy and keeps five stars and a gra
   await expect(entry).toContainText(final);
   const grade = await results(page).locator('[aria-label^="Grade "]').innerText();
   await page.reload();
-  await enterMenu(page);
-  await button(page, 'Quick play').click();
   await expect(river.getByRole('img', { name: '5 of 5 stars' })).toBeVisible();
   await expect(river.locator('[data-grade]')).toHaveText(grade);
 });
@@ -556,8 +554,6 @@ for (const passes of [true, false]) {
         await expect.poll(async () => Number(await page.getByTestId('final-score').innerText())).toBeGreaterThan(0);
         await expect(results(page).getByText(/Unlocked: D and K/)).toBeVisible();
         await page.reload();
-        await enterMenu(page);
-        await button(page, 'Typing academy').click();
         await expect(button(page, 'F and J. Passed')).toBeEnabled();
         await expect(button(page, 'D and K. Open')).toBeEnabled();
       } else {
@@ -1403,6 +1399,73 @@ test('The title screen opens the main menu while the server settings are still l
   await enterMenu(page);
   await button(page, 'Quick play').click();
   await expect(songRow(page, 'River Amp')).toBeVisible();
+});
+
+test('The browser Back button leaves a song for the song list, then the song list for the main menu, then the menu for the title.', async ({
+  page,
+  game,
+}) => {
+  await openMenu(page, game.url);
+  await expect(page).toHaveTitle('Main menu · Keyboard Shredder');
+  await button(page, 'Quick play').click();
+  await expect(page).toHaveURL(`${game.url}/songs`);
+  await expect(heading(page, 'Quick play')).toBeFocused();
+  await chooseSong(page, 'River Amp');
+  await expect(page).toHaveTitle('River Amp · Keyboard Shredder');
+  await start(page);
+  await page.goBack();
+  await expect(page.locator('.stage')).toHaveCount(0);
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+  await expect(page).toHaveTitle('Quick play · Keyboard Shredder');
+  await page.goBack();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  // Leaving with the game's own Back button must not leave the song list behind in the history.
+  await button(page, 'Quick play').click();
+  await button(page, 'Back').click();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  await page.goBack();
+  await expect(button(page, 'Press any key')).toBeVisible();
+  await expect(page).toHaveURL(`${game.url}/`);
+});
+
+test('Reloading the World tour screen opens the World tour again, and Back goes to the main menu.', async ({
+  page,
+  game,
+}) => {
+  await seedPlayer(page);
+  await page.goto(`${game.url}/tour`);
+  await expect(heading(page, 'World tour')).toBeVisible();
+  await page.reload();
+  await expect(heading(page, 'World tour')).toBeVisible();
+  await button(page, 'Back').click();
+  await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+  await expect(page).toHaveURL(`${game.url}/menu`);
+});
+
+test('An invite in the old form, on the front page address, still opens the game, and the browser Back button leaves it.', async ({
+  browser,
+  page,
+  game,
+}) => {
+  await openMenu(page, game.url, 'Host');
+  await button(page, 'Play online').click();
+  await page.getByRole('combobox', { name: 'Track', exact: true }).selectOption('river-amp');
+  await button(page, 'Create invite').click();
+  const invite = new URL(await page.getByLabel('Invite link').inputValue());
+  const context = await browser.newContext();
+  try {
+    const guest = await context.newPage();
+    await seedPlayer(guest, 'Guest');
+    await guest.goto(`${game.url}/?duel=${invite.searchParams.get('duel')}`);
+    await expect(button(guest, 'Ready up')).toBeEnabled();
+    await expect(guest).toHaveURL(invite.href);
+    await expect(page.getByText('Both players are here. Ready up to start.')).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    await expect(guest.getByText(/Both players are here/)).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
 });
 
 test('A bad online invite shows why it failed and lets the guest start their own game.', async ({ page, game }) => {

@@ -165,7 +165,7 @@ export default function SettingsScreen() {
   );
 
   return (
-    <Screen title="Settings" onBack={() => app.go({ name: 'menu' })} className="settings-screen">
+    <Screen title="Settings" onBack={() => app.back({ name: 'menu' })} className="settings-screen">
       <div className="settings-grid">
         <section className="panel">
           <h2>Controls</h2>

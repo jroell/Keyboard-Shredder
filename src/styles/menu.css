@@ -49,6 +49,10 @@
   text-transform: uppercase;
   letter-spacing: 0.02em;
 }
+.brand h1 {
+  font: inherit;
+  letter-spacing: inherit;
+}
 .brand svg {
   color: var(--hot);
 }

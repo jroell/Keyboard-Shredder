@@ -110,10 +110,14 @@ export default function CreateTrack() {
     <Screen
       title="Create a track"
       eyebrow="Any style you can describe"
-      onBack={() => app.go({ name: 'menu' })}
+      onBack={() => app.back({ name: 'menu' })}
       className="create-screen"
     >
-      {!allowed ? (
+      {!allowed && app.user === undefined ? (
+        <p role="status" className="loading-line">
+          Checking your account…
+        </p>
+      ) : !allowed ? (
         <section className="panel">
           <h2>Sign in to compose</h2>
           <p>

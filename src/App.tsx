@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { ScreenName } from '../shared/routes';
 import type { Song } from '../shared/song';
 import { isDifficulty } from '../shared/difficulty';
 import { normalizeMods } from '../shared/modifiers';
@@ -15,6 +16,7 @@ import { AppContext, type Route } from './state/app-context';
 import { launchParams } from './state/launch-params';
 import { saveStore, settingsStore, tourStore, useCell } from './state/store';
 import { useAccount } from './state/use-account';
+import { useRoute } from './state/use-route';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
 import ScreenBoundary from './ui/ScreenBoundary';
@@ -39,6 +41,19 @@ const Online = lazy(screens.online);
 const Locker = lazy(screens.locker);
 const SettingsScreen = lazy(screens.settings);
 const CreateTrack = lazy(screens.create);
+
+const SCREEN_TITLES: Record<Exclude<ScreenName, 'title'>, string> = {
+  menu: 'Main menu',
+  songs: 'Quick play',
+  tour: 'World tour',
+  academy: 'Typing academy',
+  party: 'Party mode',
+  online: 'Play online',
+  locker: 'Locker',
+  settings: 'Settings',
+  create: 'Create a track',
+};
+const homeTitle = document.title;
 
 type Challenge = { songId: string; setup: RunSetup };
 function readChallenge(): Challenge | null {
@@ -80,7 +95,6 @@ export default function App() {
   const [songs, setSongs] = useState<Song[]>([]);
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
-  const invite = launchParams.duel;
   const challenge = useMemo(() => readChallenge(), []);
   const [notice, setNotice] = useState(() =>
     !challenge && launchParams.challenge !== null
@@ -104,10 +118,15 @@ export default function App() {
     const timer = setTimeout(() => setWelcome(false), 4000);
     return () => clearTimeout(timer);
   }, [welcome]);
-  const [route, setRoute] = useState<Route>(
-    invite !== null ? { name: 'online', invite, coop: false } : switched ? { name: 'menu' } : { name: 'title' },
-  );
-  const busy = useRef(false);
+  /** The song being loaded. Moving to another screen drops it. */
+  const pending = useRef<symbol>(null);
+  const moved = useCallback(() => {
+    pending.current = null;
+    setLoading('');
+    setError('');
+    setWelcome(false);
+  }, []);
+  const { route, go, back } = useRoute(switched ? { name: 'menu' } : undefined, moved);
   const settings = useCell(settingsStore);
   const save = useCell(saveStore);
 
@@ -126,6 +145,12 @@ export default function App() {
     document.documentElement.dataset.calm = settings.calm ? 'true' : 'false';
   }, [settings.calm]);
 
+  useEffect(() => {
+    const name =
+      route.name === 'play' ? route.recording.song.title : route.name === 'title' ? '' : SCREEN_TITLES[route.name];
+    document.title = name ? `${name} · Keyboard Shredder` : homeTitle;
+  }, [route]);
+
   useMenuMusic(route.name, songs, settings.musicVolume);
 
   const songRequest = useRef(0);
@@ -140,37 +165,33 @@ export default function App() {
     refreshSongs().catch(reason => setError(reason instanceof Error ? reason.message : 'Could not load the setlist.'));
   }, [library, refreshSongs]);
 
-  const go = useCallback((next: Route) => {
-    setError('');
-    setWelcome(false);
-    if (next.name !== 'online' && new URLSearchParams(location.search).has('duel'))
-      history.replaceState(null, '', location.pathname);
-    setRoute(next);
-  }, []);
-
-  const launch = useCallback(async (songId: string, setup: RunSetup, back: Route) => {
-    if (busy.current) return;
-    busy.current = true;
-    setLoading('Tuning up…');
-    setError('');
-    stopPreview();
-    try {
-      const [recording] = await Promise.all([loadRecording(call, `/songs/${songId}`), screens.play()]);
-      setRoute({ name: 'play', recording, setup, back });
-    } catch (reason) {
-      setError(
-        reason instanceof Error && !/fetch|network|load failed/i.test(reason.message)
-          ? reason.message
-          : 'Could not load this song. Check your connection and try again.',
-      );
-    } finally {
-      setLoading('');
-      busy.current = false;
-    }
-  }, []);
+  const launch = useCallback(
+    async (songId: string, setup: RunSetup, from: Route) => {
+      if (pending.current) return;
+      const request = Symbol(songId);
+      pending.current = request;
+      setLoading('Tuning up…');
+      setError('');
+      stopPreview();
+      try {
+        const [recording] = await Promise.all([loadRecording(call, `/songs/${songId}`), screens.play()]);
+        if (pending.current === request) go({ name: 'play', recording, setup, back: from });
+      } catch (reason) {
+        if (pending.current !== request) return;
+        pending.current = null;
+        setLoading('');
+        setError(
+          reason instanceof Error && !/fetch|network|load failed/i.test(reason.message)
+            ? reason.message
+            : 'Could not load this song. Check your connection and try again.',
+        );
+      }
+    },
+    [go],
+  );
 
   const startLesson = useCallback(
-    (lesson: TypingLesson, back: Route = { name: 'academy' }) =>
+    (lesson: TypingLesson, from: Route = { name: 'academy' }) =>
       launch(
         lesson.songId,
         {
@@ -189,7 +210,7 @@ export default function App() {
             },
           },
         },
-        back,
+        from,
       ),
     [launch],
   );
@@ -199,7 +220,7 @@ export default function App() {
   useEffect(() => {
     if (!challenge || challenged.current || !ready || !songs.length) return;
     challenged.current = true;
-    history.replaceState(null, '', location.pathname);
+    history.replaceState(history.state, '', location.pathname);
     if (!songs.some(song => song.id === challenge.songId)) {
       // oxlint-disable-next-line react/set-state-in-effect -- Runs once, when the setlist arrives.
       setNotice('That challenge is for a song that is not in the setlist any more.');
@@ -208,6 +229,13 @@ export default function App() {
     void launch(challenge.songId, challenge.setup, { name: 'menu' });
   }, [challenge, ready, songs, launch]);
 
+  const closeNotice = (screen: 'songs' | 'menu') => {
+    setNotice('');
+    // Reloading the title should not bring the bad link back.
+    history.replaceState(history.state, '', location.pathname);
+    go({ name: screen });
+  };
+
   const api = {
     config,
     auth,
@@ -215,6 +243,7 @@ export default function App() {
     songs,
     profile,
     go,
+    back,
     launch,
     startLesson,
     refreshSongs,
@@ -228,7 +257,7 @@ export default function App() {
   const next = useCallback(
     (result: RunResult) => {
       if (route.name !== 'play') return undefined;
-      const { setup, recording, back } = route;
+      const { setup, recording, back: from } = route;
       const step = nextStep(result, setup, songs, tourStore.get(), recording.chart.durationMs);
       if (!step) return undefined;
       const { action, label } = step;
@@ -236,8 +265,8 @@ export default function App() {
         label,
         run: () => {
           if (action.type === 'songs') go({ name: 'songs' });
-          else if (action.type === 'lesson') void startLesson(action.lesson, back);
-          else void launch(action.songId, action.setup, back);
+          else if (action.type === 'lesson') void startLesson(action.lesson, from);
+          else void launch(action.songId, action.setup, from);
         },
       };
     },
@@ -250,10 +279,10 @@ export default function App() {
       <Suspense fallback={<LoadingVeil text="Tuning up…" />}>
         <GameScreen
           key={`${route.recording.song.id}:${route.setup.set?.index ?? ''}:${route.setup.mode}:${route.setup.difficulty}:${route.setup.typing?.lesson?.id ?? ''}:${JSON.stringify(route.setup.practice ?? '')}`}
-          retune={setup => setRoute({ ...route, setup })}
+          retune={setup => go({ ...route, setup })}
           recording={route.recording}
           setup={route.setup}
-          onExit={() => go(route.back)}
+          onExit={() => back(route.back)}
           next={next}
           exitLabel={
             route.back.name === 'tour'
@@ -275,7 +304,7 @@ export default function App() {
     view = <MainMenu />;
   } else {
     view = (
-      <ScreenBoundary onMenu={() => go({ name: 'menu' })}>
+      <ScreenBoundary key={route.name} onMenu={() => go({ name: 'menu' })}>
         <Suspense
           fallback={
             <main className="screen">
@@ -322,26 +351,10 @@ export default function App() {
               <h2 id="notice-title">Link not found</h2>
               <p>{notice}</p>
               <div className="modal-actions">
-                <button
-                  className="primary"
-                  autoFocus
-                  onClick={() => {
-                    setNotice('');
-                    history.replaceState(null, '', location.pathname);
-                    go({ name: 'songs' });
-                  }}
-                >
+                <button className="primary" autoFocus onClick={() => closeNotice('songs')}>
                   Pick a song
                 </button>
-                <button
-                  onClick={() => {
-                    setNotice('');
-                    history.replaceState(null, '', location.pathname);
-                    go({ name: 'menu' });
-                  }}
-                >
-                  Main menu
-                </button>
+                <button onClick={() => closeNotice('menu')}>Main menu</button>
               </div>
             </section>
           </div>

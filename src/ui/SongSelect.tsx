@@ -192,7 +192,7 @@ export default function SongSelect() {
       eyebrow="Choose your song"
       onBack={() => {
         stopPreview();
-        app.go({ name: 'menu' });
+        app.back({ name: 'menu' });
       }}
       className="songs-screen"
     >

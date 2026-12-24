@@ -38,6 +38,10 @@ h3 {
   letter-spacing: 0.01em;
   line-height: 1;
 }
+/* A heading takes focus only so that it is read out. There is nothing to press. */
+h1:focus-visible {
+  outline: none;
+}
 a {
   color: var(--cyan);
 }

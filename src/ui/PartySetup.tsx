@@ -92,7 +92,7 @@ export default function PartySetup() {
     <Screen
       title="Party mode"
       eyebrow="Two players, one keyboard"
-      onBack={() => app.go({ name: 'menu' })}
+      onBack={() => app.back({ name: 'menu' })}
       className="party-screen"
     >
       <div className="party-modes" role="radiogroup" aria-label="Game type">

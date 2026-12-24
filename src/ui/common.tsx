@@ -76,6 +76,19 @@ export function useMenuKeys(options: {
   }, []);
 }
 
+/**
+ * Moves focus to a new screen's heading, so a screen reader reads it out. A control that focuses itself keeps the focus,
+ * and the page the visitor arrives on is left to the browser.
+ */
+export function useHeadingFocus() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (navigator.userActivation?.hasBeenActive && document.activeElement === document.body)
+      heading.current?.focus({ preventScroll: true });
+  }, []);
+  return heading;
+}
+
 export function PlayerChip({ onClick }: { onClick?: () => void }) {
   const save = useCell(saveStore);
   const level = levelFor(save.xp);
@@ -118,6 +131,7 @@ export function Screen({
   actions?: ReactNode;
   className?: string;
 }) {
+  const heading = useHeadingFocus();
   const back = useRef(onBack);
   back.current = onBack;
   useEffect(() => {
@@ -145,7 +159,9 @@ export function Screen({
         </button>
         <div className="screen-title">
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h1>{title}</h1>
+          <h1 ref={heading} tabIndex={-1}>
+            {title}
+          </h1>
         </div>
         <div className="screen-actions">{actions}</div>
       </header>

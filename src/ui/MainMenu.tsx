@@ -30,13 +30,14 @@ import {
   tourStore,
   useCell,
 } from '../state/store';
-import { PlayerChip, useMenuKeys } from './common';
+import { PlayerChip, useHeadingFocus, useMenuKeys } from './common';
 import cover from '../assets/arcade-cover.webp';
 import band from '../assets/warehouse-band.webp';
 import stage from '../assets/concert-stage.webp';
 
 export default function MainMenu() {
   const app = useApp();
+  const heading = useHeadingFocus();
   const save = useCell(saveStore);
   const tour = useCell(tourStore);
   const lessons = useCell(lessonStore);
@@ -232,7 +233,9 @@ export default function MainMenu() {
       <header className="menu-head">
         <div className="brand">
           <Guitar aria-hidden="true" />
-          <span>Keyboard Shredder</span>
+          <h1 ref={heading} tabIndex={-1}>
+            Keyboard Shredder
+          </h1>
         </div>
         <div className="menu-player">
           <button className="ghost" aria-expanded={switching} onClick={() => setSwitching(open => !open)}>
