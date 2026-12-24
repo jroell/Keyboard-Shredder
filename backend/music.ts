@@ -53,7 +53,7 @@ export async function compose(dir: string, prompt: string, duration: number) {
   await atomicWrite(join(dir, 'master.mp3'), audio);
 }
 
-export function guitarBrief(prompt: string, duration: number) {
+function guitarBrief(prompt: string, duration: number) {
   const structure = duration >= 60
     ? 'Introduce a memorable riff immediately, repeat it as a hook, then play a short solo and bring back the hook. End cleanly.'
     : 'Play one immediately recognizable riff, vary it, then end cleanly.';

@@ -16,7 +16,6 @@
     "test:e2e": "playwright test",
     "test:e2e:live": "node tests/live.mjs",
     "dev:fixture": "LOCAL_TEST_AUTH=1 FIXTURE_MUSIC=1 SONG_DATA_DIR=.song-data/fixtures tsx server.ts",
-    "benchmark:music": "tsx scripts/music-benchmark.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck": "tsc",

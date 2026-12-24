@@ -111,11 +111,6 @@ export function createJobStore() {
     catalogIds() {
       return [...catalog.keys()];
     },
-    async importBenchmarkTrack(id: string, title: string, chart: Chart) {
-      db.prepare("INSERT OR IGNORE INTO jobs (id, owner, prompt, seconds, request_key, model, stage) VALUES (?, 'test-player', ?, 90, ?, 'blind', 'failed')")
-        .run(id, title, id);
-      await saveChart(id, chart);
-    },
     enqueue(owner: string, prompt: string, seconds: number, key: string) {
       const existing = db.prepare('SELECT * FROM jobs WHERE owner = ? AND request_key = ?').get(owner, key) as Row | undefined;
       if (existing) return existing.prompt === prompt && existing.seconds === seconds ? summary(existing) : undefined;

@@ -92,12 +92,6 @@ The browser suite uses the production build. It runs the real charting worker, v
 
 With a paid provider key, run `npm run test:e2e:live` for one real 30-second track and `npm run test:e2e:live -- 90` for one 90-second track. The test uses Chromium, an isolated loopback server, and a temporary library. It logs the provider and charting stages. If your music key lacks the subscription-read scope, use the provider dashboard to check charge totals.
 
-## Blind music comparison
-
-Set both `ELEVENLABS_API_KEY` and `GEMINI_API_KEY`. Run `npm run benchmark:music` to generate two takes per provider for each of three guitar briefs. It can bill for 12 songs and 12 separations. The optional arguments are an output directory and a maximum number of new takes. For example, `npm run benchmark:music -- .song-data/music-benchmark 2` starts with one take from each provider.
-
-Launch the resulting blind library with `LOCAL_TEST_AUTH=1 SONG_DATA_DIR=.song-data/music-benchmark npm start` after building. Select My tracks to see the blind test tracks. Testers play tracks by blind label. Record 1–5 scores in `scorecard.csv` for hook memorability, guitar clarity, and how closely presses match the guitar. Keep `answer-key.json` private until ratings are submitted. Use three testers, including a rhythm-game player and a newcomer. Independently annotate 30 guitar attacks per track across riff, hook, and solo. Require at least 85% of Hard-chart events in those windows to land within 60 ms of an audible attack. For the pilot, require at least five passing takes from the provider and a median of at least 4/5 in each listening category.
-
 <details>
 <summary>Original concept image</summary>
 
