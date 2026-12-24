@@ -42,7 +42,7 @@ export default function AccountAccess({ auth }: { auth: Auth }) {
   };
   return (
     <section className="panel settings account-panel">
-      <h2>{mode === 'create' ? 'Create your account' : 'Your account'}</h2>
+      {mode !== 'login' && <h3>{mode === 'create' ? 'Create your account' : 'Reset your password'}</h3>}
       <form onSubmit={event => void submit(event)}>
         <label>
           Email

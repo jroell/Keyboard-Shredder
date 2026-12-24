@@ -147,7 +147,7 @@
 }
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 0.7rem;
 }
 .stats-grid div {
@@ -167,7 +167,7 @@
   font: 800 2rem var(--display);
 }
 .profile-form {
-  max-width: 480px;
+  max-width: 640px;
 }
 .badge-list {
   display: flex;
@@ -199,7 +199,8 @@
 }
 .family-table [role='row'] {
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr 0.7fr 1.4fr 1.3fr;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.9fr) minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.2fr);
+  overflow-wrap: anywhere;
   gap: 0.6rem;
   padding: 0.45rem 0.7rem;
   border-radius: 10px;
@@ -208,7 +209,17 @@
 }
 @media (max-width: 720px) {
   .family-table [role='row'] {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+  .family-table [data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .family-table [data-label]::before {
+    content: attr(data-label);
+    color: var(--muted);
   }
 }
 .family-table .head {

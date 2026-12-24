@@ -408,14 +408,18 @@ export default function Locker() {
                 <span role="cell">
                   <strong>{row.name}</strong>
                 </span>
-                <span role="cell">
+                <span role="cell" data-label="Lessons passed">
                   {row.lessonsPassed} of {TYPING_LESSONS.length}
                 </span>
-                <span role="cell">{row.bestWpm ? row.bestWpm.toFixed(1) : 'none yet'}</span>
-                <span role="cell">
+                <span role="cell" data-label="Best WPM">
+                  {row.bestWpm ? row.bestWpm.toFixed(1) : 'none yet'}
+                </span>
+                <span role="cell" data-label="Last 10 runs">
                   {row.runs ? `${row.recentWpm.toFixed(1)} WPM at ${row.recentAccuracy.toFixed(1)}%` : 'no typing yet'}
                 </span>
-                <span role="cell">{row.lastLesson || 'none yet'}</span>
+                <span role="cell" data-label="Last lesson">
+                  {row.lastLesson || 'none yet'}
+                </span>
               </div>
             ))}
           </div>

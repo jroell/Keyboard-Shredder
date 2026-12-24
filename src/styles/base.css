@@ -805,6 +805,8 @@ button.primary:disabled {
 }
 .players strong {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .players em {
   font-style: normal;
@@ -814,5 +816,4 @@ button.primary:disabled {
 }
 .players button {
   margin-top: 0;
-  min-height: 38px;
 }
