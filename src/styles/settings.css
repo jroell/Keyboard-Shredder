@@ -17,12 +17,11 @@
   min-height: 44px;
 }
 .key-settings {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(44px, 52px));
   gap: 0.5rem;
-  flex-wrap: wrap;
 }
 .key-settings button {
-  width: 52px;
   height: 52px;
   border-radius: 10px;
   padding: 0;
