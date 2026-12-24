@@ -74,7 +74,7 @@ export default function PauseCard({ items, index, onHover, holding, settings, pr
             {practicePicker}
           </details>
         )}
-        <p className="hint">
+        <p className="hint keyboard-only">
           <kbd>Esc</kbd> resume · <kbd>R</kbd> restart
         </p>
       </div>

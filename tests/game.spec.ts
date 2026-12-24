@@ -233,7 +233,7 @@ test('A first-time guest clears River Amp on Easy and keeps five stars and a gra
   await page.keyboard.press('Enter');
   const river = songRow(page, 'River Amp');
   await expect(river).toBeVisible();
-  const selected = page.getByRole('option', { selected: true });
+  const selected = page.getByRole('listbox', { name: 'Songs' }).getByRole('option', { selected: true });
   const riverIndex = await river.evaluate(row => Array.from(row.parentElement!.children).indexOf(row));
   if ((await river.getAttribute('aria-selected')) === 'true') {
     await page.keyboard.press('ArrowDown');
@@ -1482,7 +1482,7 @@ test('Escape skips the welcome dialog, closes the Switch player list with focus 
   for (let press = 0; press < 40 && !(await songs.evaluate(list => list === document.activeElement)); press++)
     await page.keyboard.press('Tab');
   await expect(songs).toBeFocused();
-  const active = page.getByRole('option', { selected: true });
+  const active = songs.getByRole('option', { selected: true });
   await page.keyboard.press('ArrowDown');
   await expect(songs).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
 });
@@ -1513,6 +1513,22 @@ test('With reduced motion set in the system, the title keeps still and songs sta
   await page.reload();
   await expect(calm).not.toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('data-calm', 'false');
+});
+
+test('Quick play fits a 1024 × 768 px window with Play and the key hints in view, and the Genre list narrows the songs.', async ({
+  page,
+  game,
+}) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await seedPlayer(page);
+  await page.goto(`${game.url}/songs`);
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(768);
+  await expect(button(page, 'Play')).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText('difficulty ·')).toBeInViewport({ ratio: 1 });
+  await page.getByRole('combobox', { name: 'Genre' }).selectOption('Blues');
+  await expect(songRow(page, 'Blacktop Sparks')).toHaveCount(0);
+  await expect(songRow(page, 'River Amp')).toBeVisible();
 });
 
 test('The browser Back button leaves a song for the song list, then the song list for the main menu, then the menu for the title.', async ({

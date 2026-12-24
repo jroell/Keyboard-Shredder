@@ -295,7 +295,7 @@ export default function MainMenu() {
           </p>
         )}
       </aside>
-      <footer className="menu-foot">
+      <footer className="menu-foot keyboard-only">
         <kbd>↑</kbd>
         <kbd>↓</kbd> choose · <kbd>Enter</kbd> play
       </footer>

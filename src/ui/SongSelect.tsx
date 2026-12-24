@@ -195,33 +195,18 @@ export default function SongSelect() {
         app.back({ name: 'menu' });
       }}
       className="songs-screen"
+      actions={
+        <label className="inline-field genre-select">
+          Genre
+          <select value={genre} onChange={event => setGenre(event.target.value)}>
+            {genres.map(name => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+      }
     >
       <div className="songs-backdrop" key={art} style={{ backgroundImage: `url("${art}")` }} aria-hidden="true" />
-      <label className="field genre-select">
-        Genre
-        <select value={genre} onChange={event => setGenre(event.target.value)}>
-          {genres.map(name => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-      </label>
-      <div className="chips genre-chips" role="tablist" aria-label="Genre">
-        {genres.map(name => (
-          <button
-            key={name}
-            role="tab"
-            aria-selected={genre === name}
-            className={genre === name ? 'on' : ''}
-            onClick={event => {
-              event.currentTarget.blur();
-              sfx.play('ui-toggle');
-              setGenre(name);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
       <div className="songs-layout">
         <ul
           className="song-list"
@@ -483,7 +468,7 @@ export default function SongSelect() {
           </section>
         )}
       </div>
-      <footer className="menu-foot">
+      <footer className="menu-foot keyboard-only">
         <kbd>↑</kbd>
         <kbd>↓</kbd> song · <kbd>←</kbd>
         <kbd>→</kbd> difficulty · <kbd>Enter</kbd> play · <kbd>Esc</kbd> back

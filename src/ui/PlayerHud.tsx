@@ -164,7 +164,7 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
               <i />
             </div>
             <span>Amp</span>
-            <kbd>{boostKey}</kbd>
+            <kbd className="keyboard-only">{boostKey}</kbd>
           </div>
         </div>
       </div>
