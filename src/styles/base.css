@@ -438,6 +438,7 @@ input[type='checkbox'] {
   display: flex;
   gap: 1rem;
   align-items: center;
+  width: max-content;
   max-width: min(92vw, 560px);
 }
 .loading-veil {
@@ -693,6 +694,9 @@ input[type='checkbox'] {
   gap: 0.8rem;
   justify-items: start;
   max-width: 560px;
+}
+.toast .link {
+  flex: none;
 }
 .toast.error {
   background: #2a0d14;

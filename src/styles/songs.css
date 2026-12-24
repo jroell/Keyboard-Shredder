@@ -91,11 +91,11 @@
   transform: translateX(6px);
   box-shadow: 0 6px 22px #ff2d7533;
 }
-.song-list li.empty {
-  grid-template-columns: 1fr;
-  color: var(--muted);
-  cursor: default;
+.no-songs {
   padding: 1rem;
+  border-radius: 12px;
+  background: #150e24b3;
+  color: var(--muted);
 }
 .song-thumb {
   width: 54px;

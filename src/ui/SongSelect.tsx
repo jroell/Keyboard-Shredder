@@ -208,88 +208,89 @@ export default function SongSelect() {
     >
       <div className="songs-backdrop" key={art} style={{ backgroundImage: `url("${art}")` }} aria-hidden="true" />
       <div className="songs-layout">
-        <ul
-          className="song-list"
-          ref={list}
-          // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- ARIA listbox
-          role="listbox"
-          aria-label="Songs"
-          tabIndex={0}
-          aria-activedescendant={song ? `song-${song.id}` : undefined}
-        >
-          {songs.map((item, itemIndex) => {
-            const best = save.records[recordKey(item.id, difficulty)];
-            // Arrow keys and Enter are handled for the whole list by useMenuKeys.
-            return (
-              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
-              <li
-                key={item.id}
-                id={`song-${item.id}`}
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
-                role="option"
-                aria-selected={itemIndex === index}
-                className={itemIndex === index ? 'active' : ''}
-                onClick={() => {
-                  if (itemIndex === index) play();
-                  else {
-                    sfx.play('ui-move');
-                    setIndex(itemIndex);
-                  }
-                }}
-                onDoubleClick={play}
-              >
-                <span
-                  className="song-thumb"
-                  style={{ backgroundImage: `url("${stageArt(item.id) ?? fallbackArt}")` }}
-                  aria-hidden="true"
+        {songs.length ? (
+          <ul
+            className="song-list"
+            ref={list}
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- ARIA listbox
+            role="listbox"
+            aria-label="Songs"
+            tabIndex={0}
+            aria-activedescendant={song ? `song-${song.id}` : undefined}
+          >
+            {songs.map((item, itemIndex) => {
+              const best = save.records[recordKey(item.id, difficulty)];
+              // Arrow keys and Enter are handled for the whole list by useMenuKeys.
+              return (
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+                <li
+                  key={item.id}
+                  id={`song-${item.id}`}
+                  // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
+                  role="option"
+                  aria-selected={itemIndex === index}
+                  className={itemIndex === index ? 'active' : ''}
+                  onClick={() => {
+                    if (itemIndex === index) play();
+                    else {
+                      sfx.play('ui-move');
+                      setIndex(itemIndex);
+                    }
+                  }}
+                  onDoubleClick={play}
                 >
-                  <i style={{ '--hue': genreHue(item.genre || 'My tracks') } as CSSProperties}>
-                    {genreCode(item.genre || 'My tracks')}
-                  </i>
-                </span>
-                <span className="song-text">
-                  <strong>{item.title}</strong>
-                  <small>
-                    {item.credit ? `${item.credit.artist} · ` : ''}
-                    {item.genre || 'My tracks'} · {formatLength(item.durationMs)}
-                    {item.intensity ? (
-                      <span
-                        className="intensity"
-                        role="img"
-                        title={`Intensity ${item.intensity} of 5`}
-                        aria-label={`Intensity ${item.intensity} of 5`}
-                      >
-                        {Array.from({ length: 5 }, (_, i) => (
-                          <i key={i} className={i < item.intensity! ? 'on' : ''} />
-                        ))}
-                      </span>
-                    ) : null}
-                  </small>
-                </span>
-                {best ? (
-                  <span className="song-best">
-                    <Stars count={best.stars} size={12} />
-                    <b data-grade={best.grade[0]}>{best.grade}</b>
+                  <span
+                    className="song-thumb"
+                    style={{ backgroundImage: `url("${stageArt(item.id) ?? fallbackArt}")` }}
+                    aria-hidden="true"
+                  >
+                    <i style={{ '--hue': genreHue(item.genre || 'My tracks') } as CSSProperties}>
+                      {genreCode(item.genre || 'My tracks')}
+                    </i>
                   </span>
-                ) : (
-                  <span className="song-best unplayed">
-                    <span aria-hidden="true">–</span>
-                    <span className="visually-hidden">Not played yet</span>
+                  <span className="song-text">
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.credit ? `${item.credit.artist} · ` : ''}
+                      {item.genre || 'My tracks'} · {formatLength(item.durationMs)}
+                      {item.intensity ? (
+                        <span
+                          className="intensity"
+                          role="img"
+                          title={`Intensity ${item.intensity} of 5`}
+                          aria-label={`Intensity ${item.intensity} of 5`}
+                        >
+                          {Array.from({ length: 5 }, (_, i) => (
+                            <i key={i} className={i < item.intensity! ? 'on' : ''} />
+                          ))}
+                        </span>
+                      ) : null}
+                    </small>
                   </span>
-                )}
-              </li>
-            );
-          })}
-          {!songs.length && (
-            <li className="empty">
-              {app.songs.length
-                ? 'No songs in this genre yet.'
-                : app.setlist === 'failed'
-                  ? 'The setlist did not load.'
-                  : 'Loading the setlist…'}
-            </li>
-          )}
-        </ul>
+                  {best ? (
+                    <span className="song-best">
+                      <Stars count={best.stars} size={12} />
+                      <b data-grade={best.grade[0]}>{best.grade}</b>
+                    </span>
+                  ) : (
+                    <span className="song-best unplayed">
+                      <span aria-hidden="true">–</span>
+                      <span className="visually-hidden">Not played yet</span>
+                    </span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="no-songs" role="status">
+            {app.songs.length
+              ? 'No songs in this genre yet.'
+              : app.setlist === 'failed'
+                ? 'The setlist did not load.'
+                : 'Loading the setlist…'}
+          </p>
+        )}
         {song && (
           <section className="song-panel" aria-label={`${song.title} details`}>
             <div className="song-cover" style={{ backgroundImage: `url("${art}")` }}>

@@ -20,6 +20,7 @@ import { useRoute } from './state/use-route';
 import Dialog from './ui/Dialog';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
+import { Screen } from './ui/common';
 import ScreenBoundary from './ui/ScreenBoundary';
 
 const screens = {
@@ -346,11 +347,11 @@ export default function App() {
                 initialCoop={route.coop}
               />
             ) : (
-              <main className="screen">
+              <Screen title="Play online" onBack={() => back({ name: 'menu' })}>
                 <p role="status" className="loading-line">
                   {lost ? 'Online play needs the game server.' : 'Connecting…'}
                 </p>
-              </main>
+              </Screen>
             ))}
           {route.name === 'locker' && <Locker />}
           {route.name === 'settings' && <SettingsScreen />}

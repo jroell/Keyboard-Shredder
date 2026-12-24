@@ -1679,7 +1679,7 @@ test('When the setlist does not load, the menu and Quick play say so, and Try ag
   await openMenu(page, game.url);
   await expect(page.getByRole('alert')).toContainText('The setlist did not load.');
   await button(page, 'Quick play').click();
-  await expect(page.getByRole('listbox', { name: 'Songs' })).toContainText('The setlist did not load.');
+  await expect(page.getByRole('main').getByText('The setlist did not load.')).toBeVisible();
   broken = false;
   await button(page, 'Try again').click();
   await expect(songRow(page, 'River Amp')).toBeVisible();
