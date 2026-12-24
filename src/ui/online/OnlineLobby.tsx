@@ -21,6 +21,7 @@ export default function OnlineLobby({ duel, slot, goal, inviteLink, status, erro
   const team = duel.coop;
   const venue = TOUR_VENUES.find(item => item.tracks.some(song => song.id === duel.song.id));
   const me = duel.players.find(player => player.slot === slot);
+  const gone = duel.players.find(player => player.slot !== slot && !player.connected);
   return (
     <div className="duel-invite">
       {venue && <p className="muted">Tour venue: {venue.name}</p>}
@@ -68,11 +69,13 @@ export default function OnlineLobby({ duel, slot, goal, inviteLink, status, erro
       <p>
         {duel.players.length < 2
           ? `Waiting for ${cooperative ? 'a teammate' : 'an opponent'}…`
-          : duel.pickedBy !== undefined && duel.pickedBy !== slot && duel.players[duel.pickedBy]
-            ? `${duel.players[duel.pickedBy].profile.name} picked a new song: ${duel.song.title}. Ready up to start.`
-            : duel.rematchBy !== undefined && duel.rematchBy !== slot && duel.players[duel.rematchBy]
-              ? `${duel.players[duel.rematchBy].profile.name} asked for ${cooperative ? 'another go' : 'a rematch'}. Ready up to start.`
-              : 'Both players are here. Ready up to start.'}
+          : gone
+            ? `${gone.profile.name} lost the connection. Waiting for them to come back…`
+            : duel.pickedBy !== undefined && duel.pickedBy !== slot && duel.players[duel.pickedBy]
+              ? `${duel.players[duel.pickedBy].profile.name} picked a new song: ${duel.song.title}. Ready up to start.`
+              : duel.rematchBy !== undefined && duel.rematchBy !== slot && duel.players[duel.rematchBy]
+                ? `${duel.players[duel.rematchBy].profile.name} asked for ${cooperative ? 'another go' : 'a rematch'}. Ready up to start.`
+                : 'Both players are here. Ready up to start.'}
       </p>
       {error && (
         <p role="alert" className="error">

@@ -88,9 +88,11 @@ export function useDuel(invite: string, initialCoop: boolean) {
     });
     return () => {
       active = false;
+      client.off();
       // The browser's Back button leaves the game too. A reload does not run this, so it can rejoin.
-      if (inRoom.current) client.emit('leave-duel', () => {});
-      client.disconnect();
+      // The server drops a message that arrives together with the disconnect, so wait for its answer.
+      if (inRoom.current && client.connected) client.timeout(2000).emit('leave-duel', () => client.disconnect());
+      else client.disconnect();
       socket.current = null;
     };
   }, []);

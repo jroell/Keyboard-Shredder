@@ -1518,7 +1518,7 @@ test('An invite in the old form, on the front page address, still opens the game
     await expect(page.getByText('Both players are here. Ready up to start.')).toBeVisible();
     await page.goBack();
     await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-    await expect(guest.getByText(/Both players are here/)).toHaveCount(0);
+    await expect(guest.getByText('A player left the duel.')).toBeVisible();
   } finally {
     await context.close();
   }
