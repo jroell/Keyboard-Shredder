@@ -106,3 +106,62 @@ test(
     }
   },
 );
+
+test(
+  'The server caches hashed assets for a year, answers 404 for unknown paths and reports a malformed request as JSON.',
+  { timeout: 60_000 },
+  async () => {
+    const root = mkdtempSync(join(tmpdir(), 'shredder-server-'));
+    const frontend = join(root, 'dist');
+    mkdirSync(join(frontend, 'assets'), { recursive: true });
+    writeFileSync(join(frontend, 'index.html'), '<!doctype html><title>Seeded page</title>');
+    writeFileSync(join(frontend, 'robots.txt'), 'User-agent: *');
+    writeFileSync(join(frontend, 'assets', 'app-1a2b3c.js'), 'export {};');
+    const server = await startServer({
+      SONG_DATA_DIR: join(root, 'data'),
+      STATIC_DIR: frontend,
+      LOCAL_TEST_AUTH: '1',
+    });
+    try {
+      const get = async (path: string, init: RequestInit = {}) => {
+        const response = await fetch(server.origin + path, { ...init, signal: AbortSignal.timeout(5000) });
+        assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
+        assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', path);
+        return { status: response.status, cache: response.headers.get('cache-control'), body: await response.text() };
+      };
+      assert.deepEqual(await get('/assets/app-1a2b3c.js'), {
+        status: 200,
+        cache: 'public, max-age=31536000, immutable',
+        body: 'export {};',
+      });
+      const missing = await get('/assets/none.js');
+      assert.equal(missing.status, 404);
+      assert.doesNotMatch(missing.body, /Seeded page/);
+      assert.doesNotMatch(missing.cache ?? '', /immutable/);
+      assert.deepEqual(await get('/robots.txt'), { status: 200, cache: 'no-cache', body: 'User-agent: *' });
+
+      for (const path of ['/', '/menu', '/songs', '/online?duel=abc', '/settings/']) {
+        const page = await get(path);
+        assert.equal(page.status, 200, path);
+        assert.equal(page.cache, 'no-cache', path);
+        assert.match(page.body, /Seeded page/, path);
+      }
+      for (const path of ['/none', '/songs/none', '/wp-login.php']) {
+        const page = await get(path);
+        assert.equal(page.status, 404, path);
+        assert.match(page.body, /Seeded page/, path);
+      }
+
+      const malformed = await get('/api/profile', {
+        method: 'PUT',
+        headers: { authorization: 'Bearer test-player', 'content-type': 'application/json' },
+        body: '{"name":',
+      });
+      assert.equal(malformed.status, 400);
+      assert.deepEqual(JSON.parse(malformed.body), { error: 'The request could not be read.' });
+    } finally {
+      await server.stop();
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);

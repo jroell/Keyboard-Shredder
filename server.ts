@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { createServer as createHttpServer } from 'node:http';
 import { attachDuels } from './backend/duels';
 import { createProfileStore } from './backend/profiles';
@@ -12,6 +12,7 @@ import { dailyChallenge, dailyKey } from './shared/daily';
 import { TOUR_VENUES } from './shared/tour';
 import { isDifficulty } from './shared/difficulty';
 import { isRanked, normalizeMods, type ModId } from './shared/modifiers';
+import { screenAt } from './shared/routes';
 import type { Chart, Difficulty } from './shared/song';
 
 if (existsSync('.env')) process.loadEnvFile();
@@ -74,6 +75,10 @@ function scoreBoard(songId: string, difficulty: Difficulty, mods: ModId[]) {
 }
 
 app.disable('x-powered-by');
+app.use((_request, response, next) => {
+  response.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin' });
+  next();
+});
 app.get('/healthz', (_request, response) => response.sendStatus(200));
 app.get('/api/config', (_request, response) => {
   response.json({
@@ -262,13 +267,44 @@ app.use('/api', (_request, response) => response.status(404).json({ error: 'API 
 
 if (process.env.NODE_ENV === 'production') {
   const frontend = resolve(process.env.STATIC_DIR || 'dist');
-  app.use(express.static(frontend));
-  app.get('/{*path}', (_request, response) => response.sendFile(resolve(frontend, 'index.html'), sendOptions));
+  // Vite puts a hash of the contents in these file names, so a copy never goes out of date.
+  app.use(
+    '/assets',
+    express.static(resolve(frontend, 'assets'), { immutable: true, maxAge: '1y', index: false, fallthrough: false }),
+  );
+  app.use(
+    express.static(frontend, {
+      index: false,
+      setHeaders: response => void response.setHeader('Cache-Control', 'no-cache'),
+    }),
+  );
+  app.get('/{*path}', (request, response) => {
+    response.status(screenAt(request.path) ? 200 : 404).set('Cache-Control', 'no-cache');
+    response.sendFile(resolve(frontend, 'index.html'), sendOptions);
+  });
 } else {
   const { createServer } = await import('vite');
   const vite = await createServer({ server: { middlewareMode: true }, appType: 'spa' });
   app.use(vite.middlewares);
 }
+
+const answerError: ErrorRequestHandler = (error, request, response, next) => {
+  if (response.headersSent) return next(error);
+  const status = error.status >= 400 && error.status < 500 ? error.status : 500;
+  if (status === 500) console.error('Request failed', request.method, request.path, error);
+  const message =
+    status === 500
+      ? 'Something went wrong on the server. Try again.'
+      : status === 404
+        ? 'Not found.'
+        : status === 413
+          ? 'The request is too large.'
+          : 'The request could not be read.';
+  response.status(status).set('Cache-Control', 'no-store');
+  if (request.path.startsWith('/api/')) response.json({ error: message });
+  else response.type('text').send(message);
+};
+app.use(answerError);
 
 const port = Number(process.env.PORT || 3000);
 server.listen(port, localTest || authEmulator ? '127.0.0.1' : process.env.HOST || '0.0.0.0', () => {
