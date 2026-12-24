@@ -66,7 +66,7 @@ export default function OnlineLobby({ duel, slot, goal, inviteLink, status, erro
           </small>
         </label>
       )}
-      <p>
+      <p role="status">
         {duel.players.length < 2
           ? `Waiting for ${cooperative ? 'a teammate' : 'an opponent'}…`
           : gone

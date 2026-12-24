@@ -314,6 +314,12 @@ input[type='checkbox'] {
 .panel .field + .check {
   margin-top: 0.7rem;
 }
+.panel .form-row button {
+  margin-top: 0;
+}
+.panel .form-row + .check {
+  margin-top: 0.4rem;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;

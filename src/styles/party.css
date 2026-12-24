@@ -76,8 +76,12 @@
 .party-results h2 {
   font-size: 1.6rem;
 }
-.party-results strong {
+.party-results > div > strong {
   font: 800 3rem/1 var(--display);
+}
+.party-results .player-card strong {
+  font: 700 1.6rem/1.1 var(--display);
+  overflow-wrap: anywhere;
 }
 .party-results p {
   color: var(--muted);
@@ -101,8 +105,12 @@
   gap: 0.5rem;
   align-items: center;
 }
+.player-card > div {
+  min-width: 0;
+}
 .player-card svg {
   color: var(--hot);
+  flex: none;
 }
 .duel-badge {
   display: block;
@@ -132,7 +140,6 @@
   gap: 1rem;
   padding: 0 1rem;
   pointer-events: none;
-  flex-wrap: wrap;
 }
 @media (max-width: 720px), (max-height: 520px) {
   /* Small screens: the two player cards stay visible in a slim row above the lobby or stage, never under it. */
@@ -144,7 +151,6 @@
     z-index: 12;
     padding: 0.25rem 0.4rem;
     gap: 0.4rem;
-    flex-wrap: nowrap;
   }
 }
 .duel-player {
@@ -162,8 +168,8 @@
     min-width: 0;
     flex: 1 1 0;
     padding: 0.3rem 0.5rem;
-    font-size: 0.72rem;
-    grid-template-columns: 1fr auto;
+    font-size: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     column-gap: 0.4rem;
     background: #0d0818f2;
@@ -176,9 +182,13 @@
   font: 800 1.6rem var(--display);
 }
 @media (max-width: 720px), (max-height: 520px) {
+  /* The points share the first line with the name. */
   .duel-player > strong {
+    grid-row: 1;
+    grid-column: 2;
     font-size: 1rem;
     text-align: right;
+    white-space: nowrap;
   }
 }
 .duel-player p {
@@ -212,22 +222,34 @@
   background: var(--red);
   opacity: 1;
 }
+/* Right under the star meter, at the far end of the neck, where the notes are still small. */
 .team-target {
-  flex-basis: 100%;
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  translate: -50%;
+  width: min(300px, 34vw);
   text-align: center;
-  display: grid;
-  gap: 0.2rem;
-  justify-items: center;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  text-shadow: 0 1px 6px #000;
 }
 .team-target progress {
-  width: min(420px, 80vw);
+  display: block;
+  width: 100%;
   accent-color: var(--green);
 }
 .duel-invite {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.6rem;
   text-align: left;
   width: 100%;
+}
+.duel-invite p {
+  text-align: center;
+}
+.duel-invite small {
+  font-size: 0.82rem;
 }
 .party-players input {
   min-height: 44px;
@@ -243,6 +265,7 @@
     height: 18px;
   }
   .duel-player .player-card strong {
+    display: block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -257,6 +280,14 @@
 }
 .next-song {
   margin-top: 0.6rem;
+}
+@media (max-width: 480px) {
+  .next-song {
+    width: 100%;
+  }
+  .next-song button {
+    flex: 1 1 100%;
+  }
 }
 .party-results .goal {
   color: var(--gold);
@@ -278,10 +309,36 @@
   border-color: var(--green);
   color: var(--green);
 }
+@media (max-width: 1100px) {
+  /* Tablets and small laptops: two lines per player, so the cards stay clear of the streak and the amp meter. */
+  .duel-playing:has(.team-target) .duel-player {
+    margin-top: 8px;
+  }
+  .duel-playing .duel-player {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.8rem;
+    padding: 0.45rem 0.7rem;
+  }
+  .duel-playing .duel-player > strong {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: center;
+    font-size: 1.1rem;
+  }
+  .duel-playing .duel-player p {
+    grid-column: 1 / -1;
+  }
+  .duel-playing .duel-player p ~ p,
+  .duel-playing .duel-frets {
+    display: none;
+  }
+}
 @media (max-width: 720px), (max-height: 520px) {
   /* Phone duel during play: one slim line per player, so incoming notes at the top of the neck stay visible. */
+  .duel-playing:has(.team-target) .duel-player {
+    margin-top: 0;
+  }
   .duel-playing .duel-player {
-    grid-template-columns: 1fr auto;
     padding: 0.15rem 0.45rem;
     background: #0d0818b8;
   }
@@ -293,6 +350,41 @@
   }
   .duel-playing .duel-player .player-card svg {
     display: none;
+  }
+}
+@media (max-width: 720px) and (min-height: 521px) {
+  /* The team target gets its own line under the two players, and the stars move down to make room for it. */
+  .team-target {
+    top: 100%;
+    width: calc(100% - 0.8rem);
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .team-target progress {
+    flex: 1;
+    min-width: 0;
+  }
+  .online-stage:has(.duel-playing .team-target) .stage-top {
+    padding-top: 1.5rem;
+  }
+  .online-stage:has(.duel-playing .team-target) .hud-right {
+    margin-top: 0.7rem;
+  }
+}
+@media (max-height: 520px) {
+  /* A phone on its side: the target sits between the two players. */
+  .team-target {
+    position: static;
+    translate: none;
+    flex: 0 0 32%;
+    order: 1;
+  }
+  .team-target ~ .duel-player,
+  .duel-player:has(~ .team-target) ~ .duel-player {
+    order: 2;
   }
 }
 .duel-finale .goal {

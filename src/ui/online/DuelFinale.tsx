@@ -39,6 +39,7 @@ export default function DuelFinale({
   const nextSong = TOUR_TRACKS.find(item => item.id === team?.nextSongId);
   const partner = partnerName(duel);
   const me = duel.players.find(player => player.slot === slot);
+  const gone = duel.players.find(player => player.slot !== slot && !player.connected);
   const title =
     duel.phase === 'canceled'
       ? 'Game ended'
@@ -95,6 +96,9 @@ export default function DuelFinale({
           >
             {nextSong ? 'Continue tour' : cooperative ? 'Replay song' : 'Rematch'}
           </button>
+        )}
+        {duel.phase === 'finished' && gone && (
+          <p role="status">{gone.profile.name} lost the connection. Waiting for them to come back…</p>
         )}
         {duel.phase === 'finished' && slot !== duel.host && nextSong && (
           <p>The host chooses when to continue the tour.</p>

@@ -10,7 +10,7 @@ export default function DuelScoreboard({ duel, slot }: { duel: Duel; slot?: numb
   const team = duel.coop;
   const partner = partnerName(duel);
   return (
-    <div
+    <aside
       className={`duel-scoreboard duel-${duel.phase}`}
       aria-label={cooperative ? 'Team scoreboard' : 'Duel scoreboard'}
     >
@@ -79,6 +79,6 @@ export default function DuelScoreboard({ duel, slot }: { duel: Duel; slot?: numb
           />
         </div>
       )}
-    </div>
+    </aside>
   );
 }
