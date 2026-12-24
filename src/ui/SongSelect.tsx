@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Play, Trophy } from 'lucide-react';
 import { DIFFICULTIES, difficultyBlurbs, difficultyNames } from '../../shared/difficulty';
 import { isRanked, MOD_IDS, MODS, modMultiplier, type ModId } from '../../shared/modifiers';
 import { recordKey } from '../../shared/progression';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { call, fetchBoard, type Board } from '../lib/api';
 import { notesFor } from '../../shared/difficulty';
 import type { Chart, Difficulty } from '../../shared/song';

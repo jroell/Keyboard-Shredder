@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { keyLabel } from '../../shared/practice';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { sfx } from '../game/sfx';
 import { stopPreview } from '../lib/preview';
 import { DEFAULT_SETTINGS, saveStore, settingsStore, useCell, type Settings } from '../state/store';

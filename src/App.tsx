@@ -1,33 +1,23 @@
-import {
-  Component,
-  createContext,
-  lazy,
-  Suspense,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
-import type { FirebaseOptions } from 'firebase/app';
-import type { Auth, User } from 'firebase/auth';
-import type { Profile } from '../shared/duel';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Song } from '../shared/song';
 import { DIFFICULTIES, difficultyNames, isDifficulty } from '../shared/difficulty';
 import { normalizeMods } from '../shared/modifiers';
 import { isTourSongCleared, TOUR_TRACKS } from '../shared/tour';
 import { TYPING_LESSONS, type TypingLesson } from '../shared/typing';
-import { call, fetchSongs, guestToken, setTokenSource } from './lib/api';
-import { loadRecording, type Recording } from './lib/recording';
-import { previewSong, stopPreview } from './lib/preview';
+import { call, fetchSongs } from './lib/api';
+import { loadRecording } from './lib/recording';
+import { stopPreview } from './lib/preview';
+import { useMenuMusic } from './lib/use-menu-music';
 import { sfx } from './game/sfx';
 import { startMenuPad } from './game/gamepad';
+import { AppContext, type Route } from './state/app-context';
+import { launchParams } from './state/launch-params';
 import { saveStore, setStore, settingsStore, tourStore, useCell } from './state/store';
+import { useAccount } from './state/use-account';
 import GameScreen, { weakestSection, type RunResult, type RunSetup } from './ui/GameScreen';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
+import ScreenBoundary from './ui/ScreenBoundary';
 
 const screens = {
   songs: () => import('./ui/SongSelect'),
@@ -48,79 +38,6 @@ const Locker = lazy(screens.locker);
 const SettingsScreen = lazy(screens.settings);
 const CreateTrack = lazy(screens.create);
 
-/** A screen that fails to load (for example when the connection drops) offers a retry instead of a blank page. */
-class ScreenBoundary extends Component<{ onMenu: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    if (!this.state.failed) return this.props.children;
-    return (
-      <main className="screen notice-screen">
-        <section className="panel notice" role="alert">
-          <h2>This screen did not load</h2>
-          <p>Check your connection, then try again.</p>
-          <div className="modal-actions">
-            <button className="primary" onClick={() => location.reload()}>
-              Reload and try again
-            </button>
-            <button
-              onClick={() => {
-                this.setState({ failed: false });
-                this.props.onMenu();
-              }}
-            >
-              Back to menu
-            </button>
-          </div>
-        </section>
-      </main>
-    );
-  }
-}
-
-export type Config = {
-  authEmulator?: string;
-  firebase: FirebaseOptions | null;
-  localTest: boolean;
-  musicEnabled: boolean;
-  guest?: boolean;
-};
-type ScreenName =
-  | 'title'
-  | 'menu'
-  | 'songs'
-  | 'tour'
-  | 'academy'
-  | 'party'
-  | 'online'
-  | 'locker'
-  | 'settings'
-  | 'create';
-export type Route =
-  | { name: Exclude<ScreenName, 'online'> }
-  | { name: 'online'; invite: string; coop: boolean }
-  | { name: 'play'; recording: Recording; setup: RunSetup; back: Route };
-
-type AppApi = {
-  config?: Config;
-  auth?: Auth;
-  user: User | null | undefined;
-  songs: Song[];
-  profile?: Profile;
-  go: (route: Route) => void;
-  launch: (songId: string, setup: RunSetup, back: Route) => Promise<void>;
-  startLesson: (lesson: TypingLesson, back?: Route) => Promise<void>;
-  refreshSongs: () => Promise<void>;
-  saveProfile: (value: Profile) => Promise<Profile>;
-  refreshProfile: () => void;
-  loading: string;
-  error: string;
-  setError: (message: string) => void;
-};
-
-const AppContext = createContext<AppApi | null>(null);
 /** A song counts as cleared in this run when 60% of its notes were hit, with stray presses counted against it. */
 export function songCleared(summary: {
   perfects: number;
@@ -134,26 +51,9 @@ export function songCleared(summary: {
   );
 }
 
-export function useApp() {
-  const value = useContext(AppContext);
-  if (!value) throw new Error('App context is missing.');
-  return value;
-}
-
-function localPlayer() {
-  const key = new URLSearchParams(location.search).get('player');
-  const requested = key && /^test-[a-z0-9]{1,40}$/.test(key) ? key : null;
-  try {
-    if (requested) sessionStorage.setItem('shredder-local-player', requested);
-    return sessionStorage.getItem('shredder-local-player') || 'test-player';
-  } catch {
-    return requested ?? 'test-player';
-  }
-}
-
 type Challenge = { songId: string; setup: RunSetup };
 function readChallenge(): Challenge | null {
-  const raw = new URLSearchParams(location.search).get('c');
+  const raw = launchParams.challenge;
   if (!raw) return null;
   const [songId, difficulty, score, name, mods = ''] = raw.split('~');
   if (!/^[a-z0-9-]{1,80}$/i.test(songId ?? '') || !isDifficulty(difficulty) || !Number.isFinite(Number(score)))
@@ -173,20 +73,17 @@ function readChallenge(): Challenge | null {
 }
 
 export default function App() {
-  const [config, setConfig] = useState<Config>();
-  const [auth, setAuth] = useState<Auth>();
-  const [user, setUser] = useState<User | null>();
   const [songs, setSongs] = useState<Song[]>([]);
-  const [profile, setProfile] = useState<Profile>();
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
-  const invite = useMemo(() => new URLSearchParams(location.search).get('duel'), []);
+  const invite = launchParams.duel;
   const challenge = useMemo(() => readChallenge(), []);
   const [notice, setNotice] = useState(() =>
-    !readChallenge() && new URLSearchParams(location.search).has('c')
+    !challenge && launchParams.challenge !== null
       ? 'That challenge link is not valid. It may have been cut short when it was copied.'
       : '',
   );
+  const { config, auth, user, ready, profile, saveProfile, refreshProfile } = useAccount(setError);
   // After switching player the game reloads. Land on the menu and say who is playing.
   const switched = useMemo(() => {
     try {
@@ -225,86 +122,13 @@ export default function App() {
     document.documentElement.dataset.calm = settings.calm ? 'true' : 'false';
   }, [settings.calm]);
 
-  useEffect(() => {
-    let unsubscribe: (() => void) | undefined;
-    let active = true;
-    fetch('/api/config')
-      .then(async response => {
-        if (!response.ok) throw new Error('config');
-        const next = (await response.json()) as Config;
-        if (!active) return;
-        if (next.localTest) setTokenSource(async () => localPlayer());
-        setConfig(next);
-        if (!next.firebase || next.localTest) {
-          setUser(null);
-          return;
-        }
-        const [{ initializeApp }, { connectAuthEmulator, getAuth, onAuthStateChanged }] = await Promise.all([
-          import('firebase/app'),
-          import('firebase/auth'),
-        ]);
-        if (!active) return;
-        const client = getAuth(initializeApp(next.firebase));
-        if (next.authEmulator) connectAuthEmulator(client, next.authEmulator, { disableWarnings: true });
-        setAuth(client);
-        unsubscribe = onAuthStateChanged(client, current => {
-          setTokenSource(async () => (current ? current.getIdToken() : guestToken()));
-          setUser(current);
-        });
-      })
-      .catch(() => {
-        if (active) setError('Could not reach the game server. Reload the page to try again.');
-      });
-    return () => {
-      active = false;
-      unsubscribe?.();
-    };
-  }, []);
+  useMenuMusic(route.name, songs, settings.musicVolume);
 
-  // Quiet music behind the menus, once the player has pressed a key on the title screen.
-  const menuSong = useRef('');
-  useEffect(() => {
-    const quiet = ['menu', 'tour', 'academy', 'party', 'locker', 'settings', 'create'].includes(route.name);
-    if (!quiet || !songs.length) {
-      if (route.name !== 'songs') stopPreview();
-      return;
-    }
-    const starters = songs.filter(song => song.model === 'starter-setlist' && song.durationMs < 60_000);
-    if (!starters.length) return;
-    menuSong.current ||= starters[Math.floor(Math.random() * starters.length)].id;
-    previewSong(menuSong.current, settings.musicVolume * 0.45);
-  }, [route.name, songs, settings.musicVolume]);
-
-  const ready = !!config && user !== undefined;
   const refreshSongs = useCallback(() => fetchSongs().then(setSongs), []);
-  const refreshProfile = useCallback(() => {
-    void call('/profile')
-      .then(response => response.json())
-      .then(setProfile)
-      .catch(() => {});
-  }, []);
   useEffect(() => {
     if (!ready) return;
     refreshSongs().catch(reason => setError(reason instanceof Error ? reason.message : 'Could not load the setlist.'));
-    refreshProfile();
-  }, [ready, user, refreshSongs, refreshProfile]);
-
-  // The stage name and lane colors chosen on this device follow the player online.
-  const synced = useRef('');
-  useEffect(() => {
-    if (!profile || !save.name) return;
-    const wanted = `${save.name}|${settings.palette}`;
-    if (synced.current === wanted || (profile.name === save.name && profile.palette === settings.palette)) return;
-    synced.current = wanted;
-    void call('/profile', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...profile, name: save.name, palette: settings.palette }),
-    })
-      .then(response => response.json())
-      .then(setProfile)
-      .catch(() => {});
-  }, [profile, save.name, settings.palette]);
+  }, [ready, user, refreshSongs]);
 
   const go = useCallback((next: Route) => {
     setError('');
@@ -360,17 +184,6 @@ export default function App() {
     [launch],
   );
 
-  const saveProfile = useCallback(async (value: Profile) => {
-    const response = await call('/profile', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(value),
-    });
-    const saved: Profile = await response.json();
-    setProfile(saved);
-    return saved;
-  }, []);
-
   // A challenge link opens straight into the song once the setlist is known.
   const challenged = useRef(false);
   useEffect(() => {
@@ -385,7 +198,7 @@ export default function App() {
     void launch(challenge.songId, challenge.setup, { name: 'menu' });
   }, [challenge, ready, songs, launch]);
 
-  const api: AppApi = {
+  const api = {
     config,
     auth,
     user,

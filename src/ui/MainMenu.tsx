@@ -16,7 +16,7 @@ import { difficultyNames } from '../../shared/difficulty';
 import { MODS } from '../../shared/modifiers';
 import { isTourSongCleared, TOUR_TRACKS } from '../../shared/tour';
 import { lessonStatus, TYPING_LESSONS } from '../../shared/typing';
-import { useApp, type Route } from '../App';
+import { useApp, type Route } from '../state/app-context';
 import { fetchDaily, type Daily } from '../lib/api';
 import { stageArt } from '../lib/stage-art';
 import { sfx } from '../game/sfx';

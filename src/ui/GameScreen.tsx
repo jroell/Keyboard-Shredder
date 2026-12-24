@@ -34,6 +34,7 @@ import { laneLayout, typingLayout } from '../game/layouts';
 import { FINGER_COLORS } from '../game/themes';
 import { sfx } from '../game/sfx';
 import type { ShredderHandle } from '../game/test-handle';
+import { launchParams } from '../state/launch-params';
 import { looksLikeGuitar, padFocus, padName, PadReader, pads } from '../game/gamepad';
 import { currentPlayer, laneColors, saveStore, settingsStore, useCell } from '../state/store';
 import { completeRun, creditPlayer, type Outcome } from '../state/progress';
@@ -149,7 +150,7 @@ const TUTORIAL_TIPS: [number, string][] = [
 const TYPING_WINDOWS: Record<Difficulty, number> = { beginner: 260, easy: 240, medium: 176, hard: 136, expert: 104 };
 
 const botSkill = () => {
-  const value = Number(new URLSearchParams(location.search).get('bot'));
+  const value = Number(launchParams.bot);
   return Number.isFinite(value) && value > 0 ? Math.min(1, value) : undefined;
 };
 

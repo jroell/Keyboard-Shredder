@@ -10,7 +10,7 @@ import {
   tourStart,
 } from '../../shared/tour';
 import type { Difficulty } from '../../shared/song';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { stageArt } from '../lib/stage-art';
 import { sfx } from '../game/sfx';
 import { saveStore, setStore, settingsStore, tourStore, useCell } from '../state/store';

@@ -12,7 +12,7 @@ import {
 } from '../../shared/typing';
 import type { Difficulty } from '../../shared/song';
 import { DIFFICULTIES, difficultyNames } from '../../shared/difficulty';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { sfx } from '../game/sfx';
 import { keyStatsStore, lessonStore, saveStore, wpmStore, useCell } from '../state/store';
 import { Screen } from './common';

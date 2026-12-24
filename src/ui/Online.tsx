@@ -6,7 +6,7 @@ import { DIFFICULTIES, difficultyNames } from '../../shared/difficulty';
 import { gradeFor } from '../../shared/rating';
 import { TOUR_TRACKS, TOUR_VENUES, tourStart } from '../../shared/tour';
 import type { Difficulty } from '../../shared/song';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { call, token } from '../lib/api';
 import { loadRecording, type Recording } from '../lib/recording';
 import { sfx } from '../game/sfx';

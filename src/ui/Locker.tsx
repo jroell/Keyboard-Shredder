@@ -3,7 +3,7 @@ import { Award, Check, LockKeyhole } from 'lucide-react';
 import { avatars, badgeNames, type Profile } from '../../shared/duel';
 import { ACHIEVEMENTS, levelFor, MAX_LEVEL, UNLOCKS, type UnlockKind } from '../../shared/progression';
 import { TYPING_LESSONS } from '../../shared/typing';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { sfx } from '../game/sfx';
 import { LANE_PALETTES } from '../game/themes';
 import {

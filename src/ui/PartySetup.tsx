@@ -3,7 +3,7 @@ import { Bot, Handshake, Play, Swords } from 'lucide-react';
 import { DIFFICULTIES, difficultyNames, isDifficulty } from '../../shared/difficulty';
 import { keyLabel } from '../../shared/practice';
 import type { Difficulty } from '../../shared/song';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { sfx } from '../game/sfx';
 import { currentPlayer, laneColors, listPlayers, saveStore, settingsStore, useCell } from '../state/store';
 import { formatLength, Screen } from './common';

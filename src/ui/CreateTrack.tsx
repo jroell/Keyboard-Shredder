@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Music2 } from 'lucide-react';
 import type { Job } from '../../shared/song';
-import { useApp } from '../App';
+import { useApp } from '../state/app-context';
 import { call } from '../lib/api';
 import { settingsStore, useCell } from '../state/store';
 import AccountAccess from './AccountAccess';
