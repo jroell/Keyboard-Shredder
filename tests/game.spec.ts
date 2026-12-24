@@ -1457,6 +1457,34 @@ test('Escape skips the welcome dialog, closes the Switch player list with focus 
   await expect(songs).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
 });
 
+test('With reduced motion set in the system, the title keeps still and songs start in calm mode until the player turns it off in Settings.', async ({
+  page,
+  game,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedPlayer(page);
+  await page.goto(game.url);
+  await expect(button(page, 'Press any key')).toBeVisible();
+  // Once the picture and the font are in, two views a second apart are the same.
+  await expect(async () => {
+    const first = await page.screenshot();
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    expect((await page.screenshot()).equals(first)).toBe(true);
+  }).toPass({ timeout: 15_000 });
+
+  await page.goto(`${game.url}/songs`);
+  await chooseSong(page, 'River Amp');
+  await expect(page.locator('.stage')).toHaveAttribute('data-calm', 'true');
+
+  await page.goto(`${game.url}/settings`);
+  const calm = page.getByRole('checkbox', { name: 'Reduce flashes and screen shake' });
+  await expect(calm).toBeChecked();
+  await calm.uncheck();
+  await page.reload();
+  await expect(calm).not.toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-calm', 'false');
+});
+
 test('The browser Back button leaves a song for the song list, then the song list for the main menu, then the menu for the title.', async ({
   page,
   game,

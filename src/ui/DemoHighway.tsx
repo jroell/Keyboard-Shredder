@@ -9,6 +9,8 @@ import { laneLayout } from '../game/layouts';
 import { DEFAULT_KEYS } from '../../shared/scoring';
 
 const LOOP_MS = 48_000;
+/** The moment shown when the neck keeps still, with gems on every lane. */
+const STILL_MS = 8_600;
 
 function demoChart(): { chart: Chart; events: SongEvent[] } {
   const beat = 500;
@@ -60,12 +62,29 @@ export default function DemoHighway({
     const { chart, events } = demoChart();
     const renderer = new StageRenderer(canvas.current);
     renderer.showCrowd = crowd;
+    renderer.calm = look.calm;
     renderer.mood = 0.9;
     let scoring = new Scoring(events, 110);
     let bot = newBot();
     const highway = new Highway(scoring, events, laneLayout(DEFAULT_KEYS, colors), { ...look, lookahead: 1700 });
     scoring.onEvent = event => highway.onScore(event, performance.now());
     renderer.setHighways([highway]);
+    if (look.calm) {
+      scoring.onEvent = null;
+      for (let time = 0; time <= STILL_MS; time += 16) {
+        botStep(scoring, events, bot, time, 1, () => {});
+        scoring.tick(time);
+      }
+      const still = () => {
+        renderer.resize();
+        renderer.draw(chart, STILL_MS);
+      };
+      const resized = new ResizeObserver(still);
+      resized.observe(canvas.current);
+      // The key names on the rings are drawn with the web font.
+      void document.fonts.ready.then(still);
+      return () => resized.disconnect();
+    }
     const observer = new ResizeObserver(() => renderer.resize());
     observer.observe(canvas.current);
     const started = performance.now();

@@ -3,7 +3,7 @@ import { keyLabel } from '../../shared/practice';
 import { useApp } from '../state/app-context';
 import { sfx } from '../game/sfx';
 import { stopPreview } from '../lib/preview';
-import { DEFAULT_SETTINGS, saveStore, settingsStore, useCell, type Settings } from '../state/store';
+import { DEFAULT_SETTINGS, saveStore, settingsStore, useCalm, useCell, type Settings } from '../state/store';
 import { emptySave } from '../../shared/progression';
 import AccountAccess from './AccountAccess';
 import { Screen } from './common';
@@ -96,6 +96,7 @@ function TapTest({ onResult }: { onResult: (offset: number) => void }) {
 export default function SettingsScreen() {
   const app = useApp();
   const settings = useCell(settingsStore);
+  const calm = useCalm();
   const [target, setTarget] = useState<Target>();
   const [status, setStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -267,7 +268,11 @@ export default function SettingsScreen() {
         <section className="panel">
           <h2>Display</h2>
           <label className="check">
-            <input type="checkbox" checked={settings.calm} onChange={event => update({ calm: event.target.checked })} />{' '}
+            <input
+              type="checkbox"
+              checked={calm}
+              onChange={event => update({ calm: event.target.checked, calmChosen: true })}
+            />{' '}
             Reduce flashes and screen shake
           </label>
           <label className="check">

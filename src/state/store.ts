@@ -18,7 +18,9 @@ export type Settings = {
   musicVolume: number;
   sfxVolume: number;
   hitSounds: 'auto' | 'on' | 'off';
+  /** Fewer flashes, no shaking and a still title. Until the player chooses, the system setting decides: use `useCalm`. */
   calm: boolean;
+  calmChosen?: boolean;
   showKeyboard: boolean;
   /** Typing lessons wait at each letter until it is typed. */
   typingWait: boolean;
@@ -76,6 +78,7 @@ function normalizeSettings(value: unknown): Settings {
     sfxVolume: clamp(input.sfxVolume, 0, 1, DEFAULT_SETTINGS.sfxVolume),
     hitSounds: input.hitSounds === 'on' || input.hitSounds === 'off' ? input.hitSounds : 'auto',
     calm: input.calm === true,
+    calmChosen: input.calmChosen === true || input.calm === true,
     showKeyboard: input.showKeyboard !== false,
     typingWait: input.typingWait !== false,
     difficulty: isDifficulty(input.difficulty) ? input.difficulty : DEFAULT_SETTINGS.difficulty,
@@ -239,6 +242,18 @@ export const wpmStore = cell<WpmEntry[]>('ks:wpm', value =>
 
 export function useCell<T>(store: { get: () => T; subscribe: (listener: () => void) => () => void }) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+const lessMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : undefined;
+function onMotionChange(listener: () => void) {
+  lessMotion?.addEventListener('change', listener);
+  return () => lessMotion?.removeEventListener('change', listener);
+}
+/** Whether to hold back flashes and shaking: the player's own choice, or else the system's reduced motion setting. */
+export function useCalm() {
+  const { calm, calmChosen } = useCell(settingsStore);
+  const system = useSyncExternalStore(onMotionChange, () => !!lessMotion?.matches);
+  return calmChosen ? calm : system;
 }
 
 export function laneColors(settings: Settings) {

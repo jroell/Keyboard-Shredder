@@ -10,7 +10,7 @@ import { weakestKeys } from '../../../shared/typing';
 import type { Recording } from '../../lib/recording';
 import { songCleared, type RunResult, type RunSetup } from '../../game/run';
 import { recordHeadlineSet } from '../../state/progress';
-import { saveStore, settingsStore, useCell } from '../../state/store';
+import { saveStore, settingsStore, useCalm, useCell } from '../../state/store';
 import { useApp } from '../../state/app-context';
 import KeyboardGuide, { fingerName } from '../KeyboardGuide';
 import PartyResults, { partyStanding } from './PartyResults';
@@ -82,7 +82,7 @@ export default function Results({
   const { summary, outcome, scorings } = result;
   const app = useApp();
   const save = useCell(saveStore);
-  const settings = useCell(settingsStore);
+  const calm = useCalm();
   const [shareStatus, setShareStatus] = useState('');
   const [offsetApplied, setOffsetApplied] = useState(false);
   const primary = useRef<HTMLButtonElement>(null);
@@ -152,7 +152,7 @@ export default function Results({
     before: before.progress,
     after: after.progress,
     leveled,
-    calm: settings.calm,
+    calm,
   });
 
   const { board, submitted, venueBoard, postError, retryPost } = useScorePosting({

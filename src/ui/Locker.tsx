@@ -15,6 +15,7 @@ import {
   saveStore,
   settingsStore,
   switchPlayer,
+  useCalm,
   useCell,
 } from '../state/store';
 import { Screen } from './common';
@@ -36,6 +37,7 @@ export default function Locker() {
   const app = useApp();
   const save = useCell(saveStore);
   const settings = useCell(settingsStore);
+  const calm = useCalm();
   const [tab, setTab] = useState<(typeof TABS)[number]>(() => {
     try {
       const wanted = sessionStorage.getItem('ks:lockerTab');
@@ -58,9 +60,9 @@ export default function Locker() {
       gem: save.equipped.gem,
       fx: save.equipped.fx,
       hidden: false,
-      calm: settings.calm,
+      calm,
     }),
-    [save.equipped, settings.calm],
+    [save.equipped, calm],
   );
   const earned = ACHIEVEMENTS.filter(item => save.achievements[item.id]);
   const starTotal = Object.values(save.records).reduce((total, record) => total + record.stars, 0);

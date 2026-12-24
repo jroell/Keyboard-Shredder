@@ -14,7 +14,7 @@ import type { RunResult, RunSetup } from './game/run';
 import { startMenuPad } from './game/gamepad';
 import { AppContext, type Route } from './state/app-context';
 import { launchParams } from './state/launch-params';
-import { saveStore, settingsStore, tourStore, useCell } from './state/store';
+import { saveStore, settingsStore, tourStore, useCalm, useCell } from './state/store';
 import { useAccount } from './state/use-account';
 import { useRoute } from './state/use-route';
 import Dialog from './ui/Dialog';
@@ -129,6 +129,7 @@ export default function App() {
   }, []);
   const { route, go, back } = useRoute(switched ? { name: 'menu' } : undefined, moved);
   const settings = useCell(settingsStore);
+  const calm = useCalm();
   const save = useCell(saveStore);
 
   useEffect(() => {
@@ -143,8 +144,8 @@ export default function App() {
     return () => clearTimeout(timer);
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.calm = settings.calm ? 'true' : 'false';
-  }, [settings.calm]);
+    document.documentElement.dataset.calm = calm ? 'true' : 'false';
+  }, [calm]);
 
   useEffect(() => {
     const name =

@@ -57,6 +57,7 @@ type StageLoop = {
   setup: RunSetup;
   typing: TypingChart | undefined;
   settings: Settings;
+  calm: boolean;
   equipped: SaveData['equipped'];
   callout: (text: string, kind?: string, player?: number) => void;
   setTip: (update: (previous: number) => number) => void;
@@ -84,6 +85,7 @@ export function useStageLoop({
   setup,
   typing,
   settings,
+  calm,
   equipped,
   callout,
   setTip,
@@ -91,7 +93,7 @@ export function useStageLoop({
   useEffect(() => {
     if (!canvas.current || !session.current) return;
     const stageRenderer = new StageRenderer(canvas.current);
-    stageRenderer.calm = settings.calm;
+    stageRenderer.calm = calm;
     const plainHits = !!typing && settings.typingWait;
     rendererRef.current = stageRenderer;
     const speed = settings.speed * (setup.mods.includes('hyperspeed') ? 0.58 : 1) * (typing ? 1.15 : 1);
@@ -105,7 +107,7 @@ export function useStageLoop({
             fx: equipped.fx,
             lookahead: speed,
             hidden: setup.mods.includes('hidden'),
-            calm: settings.calm,
+            calm,
             plainHits,
           }),
       ),
@@ -172,7 +174,7 @@ export function useStageLoop({
           fill?.style.setProperty('--fill', String(Math.max(0, Math.min(1, stars - index)))),
         );
       }
-      if (stage.current && !settings.calm) stage.current.style.setProperty('--beat', beatPulse(chart, time).toFixed(2));
+      if (stage.current && !calm) stage.current.style.setProperty('--beat', beatPulse(chart, time).toFixed(2));
       if (progress.current)
         progress.current.style.setProperty(
           '--progress',
@@ -222,16 +224,5 @@ export function useStageLoop({
       padFocus.playing = false;
     };
     // oxlint-disable-next-line react/exhaustive-deps -- Only these rebuild the renderer.
-  }, [
-    players,
-    layouts,
-    chart,
-    equipped.highway,
-    equipped.gem,
-    equipped.fx,
-    settings.speed,
-    settings.calm,
-    setup,
-    typing,
-  ]);
+  }, [players, layouts, chart, equipped.highway, equipped.gem, equipped.fx, settings.speed, calm, setup, typing]);
 }

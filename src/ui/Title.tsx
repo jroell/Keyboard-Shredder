@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Guitar } from 'lucide-react';
 import { sfx } from '../game/sfx';
-import { laneColors, saveStore, settingsStore, useCell } from '../state/store';
+import { laneColors, saveStore, settingsStore, useCalm, useCell } from '../state/store';
 import DemoHighway from './DemoHighway';
 import cover from '../assets/arcade-cover.webp';
 
@@ -14,6 +14,7 @@ type Props = {
 export default function Title({ active, onStart }: Props) {
   const save = useCell(saveStore);
   const settings = useCell(settingsStore);
+  const calm = useCalm();
   const [leaving, setLeaving] = useState(false);
   const leave = useRef<ReturnType<typeof setTimeout>>(undefined);
   const colors = useMemo(() => laneColors(settings), [settings]);
@@ -23,9 +24,9 @@ export default function Title({ active, onStart }: Props) {
       gem: save.equipped.gem,
       fx: save.equipped.fx,
       hidden: false,
-      calm: settings.calm,
+      calm,
     }),
-    [save.equipped, settings.calm],
+    [save.equipped, calm],
   );
 
   const begin = () => {

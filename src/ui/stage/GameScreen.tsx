@@ -11,7 +11,7 @@ import { sfx } from '../../game/sfx';
 import type { Recording } from '../../lib/recording';
 import { stageArt } from '../../lib/stage-art';
 import { launchParams } from '../../state/launch-params';
-import { currentPlayer, saveStore, settingsStore, useCell } from '../../state/store';
+import { currentPlayer, saveStore, settingsStore, useCalm, useCell } from '../../state/store';
 import KeyboardGuide, { type KeyboardHandle } from '../KeyboardGuide';
 import PlayerHud, { type HudHandle } from '../PlayerHud';
 import Results from '../results/Results';
@@ -66,6 +66,7 @@ export default function GameScreen({
   // oxlint-disable-next-line react/exhaustive-deps -- The key is the setup by value.
   const setup = useMemo(() => latestSetup, [setupKey]);
   const settings = useCell(settingsStore);
+  const calm = useCalm();
   const save = useCell(saveStore);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<SessionState>('ready');
@@ -210,6 +211,7 @@ export default function GameScreen({
     setup,
     typing,
     settings,
+    calm,
     equipped: save.equipped,
     callout,
     setTip,
@@ -367,7 +369,7 @@ export default function GameScreen({
       data-players={players.length}
       data-typing={typing ? 'true' : undefined}
       data-practice={setup.practice ? 'true' : undefined}
-      data-calm={settings.calm ? 'true' : undefined}
+      data-calm={calm ? 'true' : undefined}
       data-duel={match ? 'true' : undefined}
       style={artwork ? ({ '--art': `url("${artwork}")` } as CSSProperties) : undefined}
     >
