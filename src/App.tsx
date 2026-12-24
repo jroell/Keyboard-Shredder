@@ -102,7 +102,8 @@ export default function App() {
       ? 'That challenge link is not valid. It may have been cut short when it was copied.'
       : '',
   );
-  const { config, auth, user, ready, profile, saveProfile, refreshProfile } = useAccount(setError);
+  const { config, auth, user, ready, unreachable, retry, profile, saveProfile, refreshProfile } = useAccount();
+  const [setlist, setSetlist] = useState<'loading' | 'ready' | 'failed'>('loading');
   // After switching player the game reloads. Land on the menu and say who is playing.
   const switched = useMemo(() => {
     try {
@@ -158,14 +159,30 @@ export default function App() {
   const songRequest = useRef(0);
   const refreshSongs = useCallback(async () => {
     const request = ++songRequest.current;
-    const next = await fetchSongs();
-    if (request === songRequest.current) setSongs(next);
+    const latest = () => request === songRequest.current;
+    try {
+      const next = await fetchSongs();
+      if (!latest()) return;
+      setSongs(next);
+      setSetlist('ready');
+    } catch (reason) {
+      if (latest()) setSetlist('failed');
+      throw reason;
+    }
   }, []);
   // The starter songs are the same for everyone, so they load before we know whether someone is signed in.
   const library = user?.uid ?? (config?.localTest ? 'test' : 'guest');
   useEffect(() => {
-    refreshSongs().catch(reason => setError(reason instanceof Error ? reason.message : 'Could not load the setlist.'));
+    refreshSongs().catch(() => {});
   }, [library, refreshSongs]);
+  const lost = unreachable || (setlist === 'failed' && !songs.length);
+  const reconnect = () => {
+    if (unreachable) retry();
+    if (setlist === 'failed') {
+      setSetlist('loading');
+      refreshSongs().catch(() => {});
+    }
+  };
 
   const launch = useCallback(
     async (songId: string, setup: RunSetup, from: Route) => {
@@ -243,6 +260,7 @@ export default function App() {
     auth,
     user,
     songs,
+    setlist,
     profile,
     go,
     back,
@@ -330,7 +348,7 @@ export default function App() {
             ) : (
               <main className="screen">
                 <p role="status" className="loading-line">
-                  Connecting…
+                  {lost ? 'Online play needs the game server.' : 'Connecting…'}
                 </p>
               </main>
             ))}
@@ -369,6 +387,14 @@ export default function App() {
             {error}
             <button className="link" onClick={() => setError('')}>
               Dismiss
+            </button>
+          </div>
+        )}
+        {lost && !error && route.name !== 'play' && route.name !== 'title' && (
+          <div className="toast error" role="alert">
+            {unreachable ? 'Could not reach the game server.' : 'The setlist did not load.'}
+            <button className="link" onClick={reconnect}>
+              Try again
             </button>
           </div>
         )}

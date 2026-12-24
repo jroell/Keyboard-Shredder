@@ -1669,3 +1669,34 @@ test('Going offline from the main menu opens Quick play or offers to reload the 
     await context.setOffline(false);
   }
 });
+
+test('When the setlist does not load, the menu and Quick play say so, and Try again brings the songs in.', async ({
+  page,
+  game,
+}) => {
+  let broken = true;
+  await page.route('**/api/songs', route => (broken ? route.fulfill({ status: 503, body: '{}' }) : route.continue()));
+  await openMenu(page, game.url);
+  await expect(page.getByRole('alert')).toContainText('The setlist did not load.');
+  await button(page, 'Quick play').click();
+  await expect(page.getByRole('listbox', { name: 'Songs' })).toContainText('The setlist did not load.');
+  broken = false;
+  await button(page, 'Try again').click();
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test("Daily challenge opens today's song when it is selected after the first request for it failed.", async ({
+  page,
+  game,
+}) => {
+  let broken = true;
+  await page.route('**/api/daily', route => (broken ? route.abort() : route.continue()));
+  await openMenu(page, game.url);
+  await button(page, /^Daily challenge/).click();
+  await expect(page.getByRole('alert')).toContainText("Could not load today's challenge.");
+  broken = false;
+  await button(page, /^Daily challenge/).click();
+  await expect(button(page, 'Start')).toBeEnabled();
+  await expect(page.locator('.stage')).toContainText('Daily challenge');
+});

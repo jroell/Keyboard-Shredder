@@ -59,6 +59,7 @@ export default function MainMenu() {
   const lessonsPassed = TYPING_LESSONS.filter(lesson => lessonStatus(lesson.id, lessons) === 'passed').length;
   const starTotal = Object.values(save.records).reduce((total, record) => total + Math.min(5, record.stars), 0);
 
+  const [dailyFailed, setDailyFailed] = useState(false);
   useEffect(() => {
     if (!app.config) return;
     let active = true;
@@ -66,18 +67,27 @@ export default function MainMenu() {
       .then(value => {
         if (active) setDaily(value);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setDailyFailed(true);
+      });
     return () => {
       active = false;
     };
   }, [app.config, app.user]);
 
   const dailyDone = daily ? save.daily[daily.dateKey] : undefined;
-  const playDaily = () => {
-    if (!daily) return;
-    void app.launch(
-      daily.songId,
-      { mode: 'daily', difficulty: daily.difficulty, mods: daily.mods, daily: daily.dateKey },
+  const playDaily = async () => {
+    let today = daily;
+    try {
+      // Ask again if the first try has not answered or failed.
+      if (!today) setDaily((today = await fetchDaily()));
+    } catch {
+      app.setError("Could not load today's challenge. Check your connection and try again.");
+      return;
+    }
+    await app.launch(
+      today.songId,
+      { mode: 'daily', difficulty: today.difficulty, mods: today.mods, daily: today.dateKey },
       { name: 'menu' },
     );
   };
@@ -139,7 +149,13 @@ export default function MainMenu() {
           : 'One song, one shot at the daily board.',
         detail: dailyDone
           ? `Your best today: ${dailyDone.score.toLocaleString()}. Play again to beat it before the day ends.`
-          : `${daily?.total ?? 0} players on the board today`,
+          : daily
+            ? daily.total
+              ? `${daily.total} ${daily.total === 1 ? 'player' : 'players'} on the board today`
+              : 'Nobody is on the board yet today'
+            : dailyFailed
+              ? "Today's challenge did not load. Select it to try again."
+              : '',
         art: daily ? (stageArt(daily.songId) ?? stage) : stage,
         run: playDaily,
       },
@@ -183,6 +199,7 @@ export default function MainMenu() {
     app.profile,
     daily,
     dailyDone,
+    dailyFailed,
     tourCleared,
     nextTour,
     lessonsPassed,

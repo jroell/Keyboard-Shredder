@@ -29,6 +29,7 @@ type AppApi = {
   auth?: Auth;
   user: User | null | undefined;
   songs: Song[];
+  setlist: 'loading' | 'ready' | 'failed';
   profile?: Profile;
   go: (route: Route) => void;
   /** Leaves this screen for the one it was opened from. */

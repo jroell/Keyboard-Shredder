@@ -281,7 +281,13 @@ export default function SongSelect() {
             );
           })}
           {!songs.length && (
-            <li className="empty">{app.songs.length ? 'No songs in this genre yet.' : 'Loading the setlist…'}</li>
+            <li className="empty">
+              {app.songs.length
+                ? 'No songs in this genre yet.'
+                : app.setlist === 'failed'
+                  ? 'The setlist did not load.'
+                  : 'Loading the setlist…'}
+            </li>
           )}
         </ul>
         {song && (

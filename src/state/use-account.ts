@@ -18,8 +18,10 @@ function localPlayer() {
 }
 
 /** The server settings, who is signed in, and that player's online profile. */
-export function useAccount(onError: (message: string) => void) {
+export function useAccount() {
   const [config, setConfig] = useState<Config>();
+  const [unreachable, setUnreachable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [auth, setAuth] = useState<Auth>();
   const [user, setUser] = useState<User | null>();
   const [profile, setProfile] = useState<Profile>();
@@ -35,6 +37,7 @@ export function useAccount(onError: (message: string) => void) {
         const next = (await response.json()) as Config;
         if (!active) return;
         if (next.localTest) setTokenSource(async () => localPlayer());
+        setUnreachable(false);
         setConfig(next);
         if (!next.firebase || next.localTest) {
           setUser(null);
@@ -54,13 +57,15 @@ export function useAccount(onError: (message: string) => void) {
         });
       })
       .catch(() => {
-        if (active) onError('Could not reach the game server. Reload the page to try again.');
+        if (active) setUnreachable(true);
       });
     return () => {
       active = false;
       unsubscribe?.();
     };
-  }, [onError]);
+  }, [attempt]);
+  /** Asks the server for its settings again. */
+  const retry = useCallback(() => setAttempt(count => count + 1), []);
 
   /** True once the server has answered and we know whether someone is signed in. */
   const ready = !!config && user !== undefined;
@@ -102,5 +107,5 @@ export function useAccount(onError: (message: string) => void) {
     return saved;
   }, []);
 
-  return { config, auth, user, ready, profile, saveProfile, refreshProfile };
+  return { config, auth, user, ready, unreachable, retry, profile, saveProfile, refreshProfile };
 }
