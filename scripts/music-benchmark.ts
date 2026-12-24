@@ -1,4 +1,3 @@
-import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -6,6 +5,8 @@ import { join, resolve } from 'node:path';
 import { buildChart } from '../backend/charts';
 import { createJobStore } from '../backend/jobs';
 import { analyze, atomicWrite, compose, guitarBrief, separate } from '../backend/music';
+
+if (existsSync('.env')) process.loadEnvFile();
 
 type Trial = { id: string; label: string; provider: 'elevenlabs' | 'lyria'; prompt: string; take: number;
   result?: { durationMs?: number; normalNotes?: number; hardNotes?: number; error?: string } };

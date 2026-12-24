@@ -1,8 +1,10 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
 import { access, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalogTracks } from '../backend/catalog-data';
 import { preparePlaybackStems, separate } from '../backend/music';
+
+if (existsSync('.env')) process.loadEnvFile();
 
 process.env.ELEVENLABS_API_KEY ||= process.env.ELEVEN_LABS_API_KEY;
 if (!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1') throw new Error('A live music key is required.');

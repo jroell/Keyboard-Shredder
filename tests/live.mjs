@@ -1,5 +1,7 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+
+if (existsSync('.env')) process.loadEnvFile();
 
 const seconds = process.argv[2] || '30';
 const key = process.env.ELEVENLABS_API_KEY || process.env.ELEVEN_LABS_API_KEY;

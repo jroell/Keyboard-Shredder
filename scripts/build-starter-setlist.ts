@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { access, mkdir, readdir, rename, rm } from 'node:fs/promises';
@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { catalogTracks } from '../backend/catalog-data';
 import { analyze, atomicWrite, compose, preparePlaybackStems, separate } from '../backend/music';
 import { buildChart } from '../backend/charts';
+
+if (existsSync('.env')) process.loadEnvFile();
 
 if (!process.env.ELEVENLABS_API_KEY && process.env.ELEVEN_LABS_API_KEY) {
   process.env.ELEVENLABS_API_KEY = process.env.ELEVEN_LABS_API_KEY;

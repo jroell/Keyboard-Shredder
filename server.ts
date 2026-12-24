@@ -1,4 +1,4 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
 import express from 'express';
 import { createServer as createHttpServer } from 'node:http';
 import { attachDuels } from './backend/duels';
@@ -13,6 +13,8 @@ import { TOUR_VENUES } from './shared/tour';
 import { isDifficulty } from './shared/difficulty';
 import { isRanked, normalizeMods, type ModId } from './shared/modifiers';
 import type { Chart, Difficulty } from './shared/song';
+
+if (existsSync('.env')) process.loadEnvFile();
 
 const localTest = process.env.LOCAL_TEST_AUTH === '1';
 const authEmulator = process.env.FIREBASE_AUTH_EMULATOR_HOST;

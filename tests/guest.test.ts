@@ -17,7 +17,8 @@ test('Production guests can play catalog tracks, join duels, and post scores wit
   const server = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
     env: {
       ...env, NODE_ENV: 'production', PORT: '0', HOST: '127.0.0.1', SONG_DATA_DIR: root,
-      DOTENV_CONFIG_PATH: join(root, '.env'), LOCAL_TEST_AUTH: '0', FIXTURE_MUSIC: '0',
+      // Set empty, so a developer's .env cannot switch Firebase or live music on.
+      FIREBASE_PROJECT_ID: '', ELEVENLABS_API_KEY: '', LOCAL_TEST_AUTH: '0', FIXTURE_MUSIC: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
