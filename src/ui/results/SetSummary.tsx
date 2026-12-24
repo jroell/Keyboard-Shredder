@@ -23,7 +23,7 @@ export function SetStatus({ set, summary }: { set: HeadlineSet; summary: RunSumm
         ? `The set ends here, ${set.index + 1} of ${set.ids.length} songs in${failed ? '' : `: you hit ${summary.totalNotes ? Math.floor((100 * (summary.perfects + summary.greats + summary.goods)) / summary.totalNotes) : 0}% of the notes and a set song needs 60%`}. Set total ${(set.score + summary.score).toLocaleString()}.`
         : set.index + 1 < set.ids.length
           ? `Set total ${(set.score + summary.score).toLocaleString()} after ${set.index + 1} of ${set.ids.length} songs.`
-          : `Set complete: ${(set.score + summary.score).toLocaleString()} points, ${average.toFixed(1)}% average timing rating. ${average >= 80 ? 'Gold record earned!' : 'Average 80% for the gold record.'}`}
+          : `Set complete: ${(set.score + summary.score).toLocaleString()} points, ${average.toFixed(1)}% average timing rating. ${average >= 80 ? 'Gold record earned.' : 'Average 80% for the gold record.'}`}
     </p>
   );
 }

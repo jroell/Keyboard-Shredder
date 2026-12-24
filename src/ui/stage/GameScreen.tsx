@@ -441,7 +441,7 @@ export default function GameScreen({
       )}
       {count !== null && state === 'playing' && (
         <div className="count-in" key={`count-${count}`} data-go={count === 0 ? 'true' : undefined}>
-          <strong>{count === 0 ? (typing ? 'Type!' : 'Rock!') : count}</strong>
+          <strong>{count === 0 ? 'Go' : count}</strong>
         </div>
       )}
 

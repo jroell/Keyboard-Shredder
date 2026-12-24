@@ -105,7 +105,7 @@ export default function Locker() {
           <span>
             {level.level >= MAX_LEVEL
               ? 'Maximum level'
-              : `${Math.round(level.needed - level.current)} XP to level ${level.level + 1}`}
+              : `${Math.round(level.needed - level.current).toLocaleString()} XP to level ${level.level + 1}`}
           </span>
           <i className="xp-bar">
             <b style={{ width: `${level.progress * 100}%` }} />

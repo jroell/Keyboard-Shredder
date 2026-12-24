@@ -296,9 +296,7 @@ export default function SettingsScreen() {
             </>
           ) : app.auth ? (
             <>
-              <p>
-                You are playing as a guest. Sign in to create your own tracks with AI and keep them in your library.
-              </p>
+              <p>You are playing as a guest. Sign in to create your own tracks and keep them in your library.</p>
               <AccountAccess auth={app.auth} />
             </>
           ) : (

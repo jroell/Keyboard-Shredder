@@ -211,7 +211,7 @@ export default function Results({
         ? 'Set complete'
         : partyValue(0) === partyValue(1)
           ? 'Dead heat'
-          : `${party.names[partyValue(0) > partyValue(1) ? 0 : 1]} wins!`
+          : `${party.names[partyValue(0) > partyValue(1) ? 0 : 1]} wins`
       : outcome.lesson
         ? outcome.lesson.passed
           ? 'Lesson passed'
@@ -227,7 +227,7 @@ export default function Results({
                 ? `Song ${setup.set.index + 1} of ${setup.set.ids.length} cleared`
                 : 'Headline set complete'
               : summary.fullCombo
-                ? 'Full combo!'
+                ? 'Full combo'
                 : summary.stars >= 5
                   ? 'Standing ovation'
                   : summary.stars >= 3
@@ -303,9 +303,9 @@ export default function Results({
                     : outcome.newBest
                       ? outcome.firstClear
                         ? summary.stars > 0
-                          ? 'First clear!'
+                          ? 'First clear'
                           : 'First time through'
-                        : `New personal best! +${(summary.score - outcome.previousBest).toLocaleString()}`
+                        : `New personal best, +${(summary.score - outcome.previousBest).toLocaleString()}`
                       : outcome.previousBest > 0
                         ? `Personal best ${outcome.previousBest.toLocaleString()}`
                         : ''}
@@ -401,7 +401,7 @@ export default function Results({
         {challenge && (
           <p className={`challenge-result ${beat ? 'won' : 'lost'}`} role="status">
             {beat
-              ? `You beat ${challenge.name} by ${(summary.score - challenge.score).toLocaleString()}. Send the challenge back!`
+              ? `You beat ${challenge.name} by ${(summary.score - challenge.score).toLocaleString()}. Send the challenge back.`
               : `${challenge.name} still leads by ${(challenge.score - summary.score).toLocaleString()}. One more try?`}
           </p>
         )}

@@ -76,7 +76,7 @@ export function handleSessionEvent(event: SessionEvent, stage: StageHooks) {
         sfx.play(clean ? 'crowd-roar' : 'crowd-cheer');
         sfx.play('crowd-clap');
         if (clean) {
-          callout('Full combo!', 'mega');
+          callout('Full combo', 'mega');
           renderer.current?.highways[0]?.celebrate(1);
         }
         setTimeout(() => finish(false), clean ? 1500 : 700);
@@ -148,7 +148,7 @@ function announceScore(player: number, event: ScoreEvent, scoring: Scoring, stag
     if (combo === 25 || combo === 50 || (combo >= 100 && combo % 50 === 0)) {
       sfx.play('combo-milestone', { intensity: Math.min(1, combo / 200), pan });
       if (combo >= 50) sfx.play('crowd-cheer', { intensity: 0.6 });
-      callout(`${combo} note streak!`, combo >= 100 ? 'mega' : 'streak', player);
+      callout(`${combo} note streak`, combo >= 100 ? 'mega' : 'streak', player);
       if (combo >= 100) renderer.current?.highways[player]?.celebrate(Math.min(1, combo / 300));
     }
     if (typing && player === 0) {
@@ -186,7 +186,7 @@ function announceScore(player: number, event: ScoreEvent, scoring: Scoring, stag
   } else if (event.type === 'boost') {
     sfx.play('boost-on', { pan });
     sfx.play('crowd-roar', { intensity: 0.8 });
-    if (setup.party && !setup.party.coop) callout('Overdrive attack!', 'boost', player);
+    if (setup.party && !setup.party.coop) callout('Overdrive attack', 'boost', player);
     if (setup.party && !setup.party.coop) sfx.play('attack', { pan: -pan });
   }
 }

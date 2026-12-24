@@ -251,13 +251,13 @@ test('A first-time guest clears River Amp on Easy and keeps five stars and a gra
   await page.keyboard.press('Enter');
   await waitForState(page, 'playing');
   await playSong(page);
-  await waitForResults(page, 'Full combo!');
+  await waitForResults(page, 'Full combo');
   const final = (await scoredPoints(page)).toLocaleString();
   await expect(score(page)).toHaveText(final);
   await expect(stat(page, 'Missed')).toHaveText('0');
   await expect(results(page).getByRole('img', { name: /^5 out of 5 stars/ })).toBeVisible();
   await expect(page.getByTestId('final-score')).toHaveText(final);
-  await expect(results(page).getByText('First clear!', { exact: true })).toBeVisible();
+  await expect(results(page).getByText('First clear', { exact: true })).toBeVisible();
   await expect(results(page).getByText(/^\+[1-9][\d,]* XP$/)).toBeVisible();
   await expect(results(page).getByRole('heading', { name: 'Leaderboard You are #1' })).toBeVisible();
   const entry = results(page).getByRole('listitem').filter({ hasText: 'Riff Captain' });
@@ -615,7 +615,7 @@ for (const computer of [false, true]) {
         await expect.poll(async () => points(await page.getByTestId('score').last().innerText())).toBeGreaterThan(0);
       } else {
         await Promise.all([playSong(page), playSong(page, { player: 1, accuracy: 0.5 })]);
-        await waitForResults(page, 'Player 1 wins!');
+        await waitForResults(page, 'Player 1 wins');
         const [winner, runnerUp] = await page.locator('.party-results > div > strong').allTextContents();
         expect(points(runnerUp)).toBeGreaterThan(0);
         expect(points(winner)).toBeGreaterThan(points(runnerUp));
@@ -1194,7 +1194,7 @@ test('A Beginner party player beats a higher-scoring Hard player by finishing wi
   await expect(page.locator('.stage')).toHaveAttribute('data-state', 'ready');
   await start(page);
   await Promise.all([playSong(page), playSong(page, { player: 1, accuracy: 0.85 })]);
-  await waitForResults(page, 'Player 1 wins!');
+  await waitForResults(page, 'Player 1 wins');
   const players = page.locator('.party-results > div');
   const [firstRating, secondRating] = (await players.locator('strong').allTextContents()).map(parseFloat);
   const [beginner, hard] = (await players.getByText(/timing rating · [\d,]+ points/).allTextContents()).map(line =>
@@ -1294,7 +1294,7 @@ test("A party battle with two saved players saves each player's XP and notes hit
   await button(page, 'Start').click();
   await start(page);
   await Promise.all([playSong(page), playSong(page, { player: 1, accuracy: 0.5 })]);
-  await waitForResults(page, 'Sam wins!');
+  await waitForResults(page, 'Sam wins');
   const saves = await page.evaluate(() => ({
     mia: JSON.parse(localStorage.getItem('ks:save')!),
     sam: JSON.parse(localStorage.getItem('ks:sam:save')!),

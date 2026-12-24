@@ -31,7 +31,7 @@ export default function XpPanel({ result, party, bot, playerName, level: after, 
             <p className="level-up">
               <Trophy aria-hidden="true" />
               <span>
-                Level up! {item.name} is now level {item.level}.
+                Level up. {item.name} is now level {item.level}.
               </span>
             </p>
           )}
@@ -78,7 +78,7 @@ export default function XpPanel({ result, party, bot, playerName, level: after, 
           {leveled && (
             <p className="level-up" role="status">
               <Trophy aria-hidden="true" />
-              <span>Level up! You are now level {after.level}.</span>
+              <span>Level up. You are now level {after.level}.</span>
             </p>
           )}
           {outcome.unlocked.map(item => (
