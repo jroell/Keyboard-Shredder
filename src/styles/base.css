@@ -37,6 +37,7 @@ h3 {
   text-transform: uppercase;
   letter-spacing: 0.01em;
   line-height: 1;
+  text-wrap: balance;
 }
 /* A heading takes focus only so that it is read out. There is nothing to press. */
 h1:focus-visible {
@@ -128,6 +129,12 @@ button.big {
   min-height: 56px;
   padding: 0.7rem 2rem;
   font-size: 1.6rem;
+}
+@media (max-width: 400px) {
+  button.big {
+    padding-inline: 1.4rem;
+    font-size: 1.5rem;
+  }
 }
 button.ghost {
   background: transparent;
@@ -314,7 +321,7 @@ input[type='checkbox'] {
 .panel .field + .check {
   margin-top: 0.7rem;
 }
-.panel .form-row button {
+.panel :is(.form-row, .confirm) button {
   margin-top: 0;
 }
 .panel .form-row + .check {
