@@ -15,7 +15,7 @@ import { AppContext, type Route } from './state/app-context';
 import { launchParams } from './state/launch-params';
 import { saveStore, settingsStore, tourStore, useCell } from './state/store';
 import { useAccount } from './state/use-account';
-import GameScreen from './ui/GameScreen';
+import GameScreen from './ui/stage/GameScreen';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
 import ScreenBoundary from './ui/ScreenBoundary';

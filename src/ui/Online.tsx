@@ -13,7 +13,7 @@ import { sfx } from '../game/sfx';
 import { completeRun } from '../state/progress';
 import { settingsStore, useCell } from '../state/store';
 import { PlayerCard } from './PlayerCard';
-import GameScreen from './GameScreen';
+import GameScreen from './stage/GameScreen';
 import { Screen } from './common';
 
 export default function Online({ invite, initialCoop }: { invite: string; initialCoop: boolean }) {
