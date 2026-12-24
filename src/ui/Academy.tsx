@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Dumbbell, Keyboard, LockKeyhole, Play, Star } from 'lucide-react';
+import { Check, ChevronDown, Dumbbell, Keyboard, LockKeyhole, Play, Star } from 'lucide-react';
 import { keyLabel } from '../../shared/practice';
 import {
   ALL_TYPING_KEYS,
@@ -156,23 +156,6 @@ export default function Academy() {
             </>
           )}
         </section>
-        <section className="panel academy-stats">
-          <div className="stat-row">
-            <div>
-              <strong>{Math.round(save.totals.bestWpm)}</strong>
-              <span>Best WPM</span>
-            </div>
-            <div>
-              <strong>{Math.round(average)}</strong>
-              <span>Recent average</span>
-            </div>
-            <div>
-              <strong>{history.length}</strong>
-              <span>Runs</span>
-            </div>
-          </div>
-          <Sparkline values={history.slice(-30).map(entry => entry.wpm)} />
-        </section>
         <section className="panel academy-keys">
           <h2>
             <Keyboard aria-hidden="true" size={18} /> Your keys
@@ -198,54 +181,85 @@ export default function Academy() {
           )}
         </section>
       </div>
-      {units.map(group => (
-        <section key={group.unit} className="unit">
-          <h2>
-            Unit {group.unit}: {group.name}
-          </h2>
-          <ol className="lessons">
-            {group.lessons.map(lesson => {
-              const status = lessonStatus(lesson.id, progress);
-              const best = progress[lesson.id];
-              return (
-                <li key={lesson.id}>
-                  <button
-                    className={`lesson ${status}`}
-                    disabled={status === 'locked'}
-                    onClick={() => {
-                      sfx.play('ui-select');
-                      void app.startLesson(lesson);
-                    }}
-                  >
-                    <span className="lesson-state">
-                      {status === 'locked' ? (
-                        <LockKeyhole size={15} aria-hidden="true" />
-                      ) : status === 'passed' ? (
-                        <Check size={15} aria-hidden="true" />
-                      ) : (
-                        <Play size={15} aria-hidden="true" />
-                      )}
-                    </span>
-                    <strong>{lesson.title}</strong>
-                    <small>
-                      <span className="visually-hidden">
-                        {status === 'locked' ? 'Locked. ' : status === 'passed' ? 'Passed. ' : 'Open. '}
-                      </span>
-                      {lesson.kind === 'drill' ? 'Key drill' : lesson.kind === 'words' ? 'Words' : 'Sentences'}
-                      {best ? ` · ${Math.round(best.bestWpm)} WPM · ${Math.round(best.bestAccuracy)}%` : ''}
-                    </small>
-                    <span className="lesson-stars" role="img" aria-label={`${best?.stars ?? 0} of 3 stars`}>
-                      {[0, 1, 2].map(i => (
-                        <Star key={i} size={13} aria-hidden="true" className={i < (best?.stars ?? 0) ? 'on' : ''} />
-                      ))}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
+      {history.length > 0 && (
+        <section className="panel academy-stats">
+          <div className="stat-row">
+            <div>
+              <strong>{Math.round(save.totals.bestWpm)}</strong>
+              <span>Best WPM</span>
+            </div>
+            <div>
+              <strong>{Math.round(average)}</strong>
+              <span>Recent average</span>
+            </div>
+            <div>
+              <strong>{history.length}</strong>
+              <span>Runs</span>
+            </div>
+          </div>
+          <Sparkline values={history.slice(-30).map(entry => entry.wpm)} />
         </section>
-      ))}
+      )}
+      <div className="units">
+        {units.map(group => {
+          const done = group.lessons.filter(lesson => lessonStatus(lesson.id, progress) === 'passed').length;
+          const locked = group.lessons.every(lesson => lessonStatus(lesson.id, progress) === 'locked');
+          return (
+            <details key={group.unit} className="unit" open={!locked}>
+              <summary>
+                <h2>
+                  Unit {group.unit}: {group.name}
+                </h2>
+                <span>
+                  {locked ? `${group.lessons.length} lessons, locked` : `${done} of ${group.lessons.length} passed`}
+                </span>
+                <ChevronDown aria-hidden="true" size={18} />
+              </summary>
+              <ol className="lessons">
+                {group.lessons.map(lesson => {
+                  const status = lessonStatus(lesson.id, progress);
+                  const best = progress[lesson.id];
+                  return (
+                    <li key={lesson.id}>
+                      <button
+                        className={`lesson ${status}`}
+                        disabled={status === 'locked'}
+                        onClick={() => {
+                          sfx.play('ui-select');
+                          void app.startLesson(lesson);
+                        }}
+                      >
+                        <span className="lesson-state">
+                          {status === 'locked' ? (
+                            <LockKeyhole size={15} aria-hidden="true" />
+                          ) : status === 'passed' ? (
+                            <Check size={15} aria-hidden="true" />
+                          ) : (
+                            <Play size={15} aria-hidden="true" />
+                          )}
+                        </span>
+                        <strong>{lesson.title}</strong>
+                        <small>
+                          <span className="visually-hidden">
+                            {status === 'locked' ? 'Locked. ' : status === 'passed' ? 'Passed. ' : 'Open. '}
+                          </span>
+                          {lesson.kind === 'drill' ? 'Key drill' : lesson.kind === 'words' ? 'Words' : 'Sentences'}
+                          {best ? ` · ${Math.round(best.bestWpm)} WPM · ${Math.round(best.bestAccuracy)}%` : ''}
+                        </small>
+                        <span className="lesson-stars" role="img" aria-label={`${best?.stars ?? 0} of 3 stars`}>
+                          {[0, 1, 2].map(i => (
+                            <Star key={i} size={13} aria-hidden="true" className={i < (best?.stars ?? 0) ? 'on' : ''} />
+                          ))}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          );
+        })}
+      </div>
       <section className="panel free-typing">
         <h2>Free typing</h2>
         <p>Type real words to any song in the setlist. Harder settings mean more letters per second.</p>
@@ -277,7 +291,7 @@ export default function Academy() {
               ))}
             </select>
           </label>
-          <button className="primary" onClick={free}>
+          <button onClick={free}>
             <Play aria-hidden="true" size={16} />
             Type
           </button>

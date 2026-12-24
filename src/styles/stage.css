@@ -442,6 +442,10 @@
     font-size: 1.8rem;
   }
 }
+.ready-card p,
+.ready-card figcaption {
+  text-wrap: balance;
+}
 .ready-card > p {
   color: var(--muted);
   max-width: 46ch;
@@ -518,6 +522,30 @@
   place-items: center;
   align-content: center;
   height: 2.6em;
+}
+/* The gap between the hands. */
+.home-position kbd:nth-child(4) {
+  margin-right: 2.2rem;
+}
+@media (max-width: 480px) {
+  .home-position,
+  .home-position div {
+    width: 100%;
+  }
+  .home-position div {
+    gap: 0.2rem;
+  }
+  .home-position kbd {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.95rem;
+  }
+  .home-position kbd small {
+    letter-spacing: 0;
+  }
+  .home-position kbd:nth-child(4) {
+    margin-right: 0.8rem;
+  }
 }
 .home-position kbd.bump::after {
   content: '';

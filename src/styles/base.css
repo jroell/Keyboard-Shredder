@@ -100,6 +100,7 @@ a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
+summary:focus-visible,
 [role='listbox']:focus-visible {
   outline: 3px solid var(--cyan);
   outline-offset: 2px;
@@ -589,7 +590,7 @@ input[type='checkbox'] {
 }
 @media (max-width: 480px) {
   .kb-compact span {
-    width: 22px;
+    width: min(22px, calc((100vw - 114px) / 12));
     height: 26px;
     font-size: 0.62rem;
   }

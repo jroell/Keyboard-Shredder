@@ -202,6 +202,7 @@
 }
 .challenge-result {
   text-align: center;
+  text-wrap: balance;
   padding: 0.6rem 1rem;
   border-radius: 12px;
   font-weight: 700;

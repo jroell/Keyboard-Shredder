@@ -1,11 +1,11 @@
 .academy-top {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   gap: 1rem;
 }
-@media (max-width: 480px) {
+@media (max-width: 900px) {
   .academy-top {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .academy-next h2 {
@@ -23,6 +23,7 @@
   display: flex;
   gap: 0.4rem;
   flex-wrap: wrap;
+  margin-bottom: 0.5rem;
 }
 .lesson-keys kbd {
   font-size: 1.3rem;
@@ -49,10 +50,26 @@
   color: var(--muted);
   font-weight: 700;
 }
+@media (max-width: 520px) {
+  .stat-row {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    width: 100%;
+  }
+  .stat-row span {
+    letter-spacing: 0.02em;
+  }
+}
+.academy-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  align-items: center;
+}
 .sparkline {
-  width: 100%;
+  flex: 1 1 260px;
   height: 70px;
-  margin-top: 0.8rem;
 }
 .sparkline polyline {
   stroke: var(--cyan);
@@ -68,15 +85,74 @@
 .academy-keys .kb {
   justify-self: center;
 }
-.unit h2 {
-  font-size: 1.5rem;
-  margin-bottom: 0.6rem;
+.units {
+  display: grid;
+  gap: 0.6rem;
+}
+.unit {
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+.unit summary {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  min-height: 56px;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.unit summary h2 {
+  flex: 1;
+  font-size: 1.35rem;
+}
+.unit summary span {
   color: var(--muted);
+  font-size: 0.9rem;
+  text-align: right;
+}
+.unit summary svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+@media (max-width: 520px) {
+  .unit summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+    padding-block: 0.6rem;
+  }
+  .unit summary span {
+    grid-row: 2;
+    text-align: left;
+  }
+  .unit summary svg {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+  }
+}
+.unit[open] summary svg {
+  transform: rotate(180deg);
+}
+.unit .lessons {
+  padding: 0.2rem 1rem 1rem;
 }
 .lessons {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.6rem;
+}
+@media (max-width: 900px) {
+  .lessons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 520px) {
+  .lessons {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .lesson {
   width: 100%;
@@ -143,4 +219,10 @@
   align-self: center;
   color: var(--muted);
   font-weight: 600;
+}
+.free-typing .field {
+  flex-basis: 150px;
+}
+.free-typing p {
+  margin-bottom: 0.6rem;
 }

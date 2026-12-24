@@ -16,13 +16,11 @@ export default function HomePosition() {
   return (
     <figure className="home-position">
       <div>
-        {keys.map(([label, finger], index) => (
+        {keys.map(([label, finger]) => (
           <kbd
             key={label}
             className={label === 'F' || label === 'J' ? 'bump' : ''}
-            style={
-              { '--lane': FINGER_COLORS[finger], marginRight: index === 3 ? '2.2rem' : undefined } as CSSProperties
-            }
+            style={{ '--lane': FINGER_COLORS[finger] } as CSSProperties}
           >
             {label}
             <small>{finger.split('-')[1]}</small>
@@ -34,8 +32,8 @@ export default function HomePosition() {
         <span>Right hand</span>
       </p>
       <figcaption>
-        Rest your left hand on A S D F and your right hand on J K L ;. Feel for the bumps on F and J. Thumbs rest on the
-        space bar.
+        Rest your left hand on A S D F and your right hand on J K L and semicolon. Feel for the bumps on F and J. Thumbs
+        rest on the space bar.
       </figcaption>
     </figure>
   );
