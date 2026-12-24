@@ -14,7 +14,6 @@
     "test": "tsx --test tests/*.test.ts",
     "test:analysis": "uv run --project analysis --locked --no-sync python -m unittest discover -s analysis -p \"test_*.py\"",
     "test:e2e": "playwright test",
-    "test:e2e:live": "node tests/live.mjs",
     "dev:fixture": "LOCAL_TEST_AUTH=1 FIXTURE_MUSIC=1 SONG_DATA_DIR=.song-data/fixtures tsx server.ts",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
