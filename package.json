@@ -20,7 +20,7 @@
     "format:check": "oxfmt --check",
     "typecheck": "tsc",
     "knip": "knip",
-    "check": "npm run lint && npm run typecheck && npm run knip && npm test && npm run build"
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm run knip && npm test && npm run build"
   },
   "dependencies": {
     "canvas-confetti": "^1.9.4",
