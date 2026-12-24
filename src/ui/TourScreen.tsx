@@ -1,49 +1,27 @@
-import { Check, Disc3, LockKeyhole, Play, Users } from 'lucide-react';
+import { LockKeyhole, Play, Users } from 'lucide-react';
 import { DIFFICULTIES, difficultyNames } from '../../shared/difficulty';
-import { recordKey } from '../../shared/progression';
-import {
-  isTourSongCleared,
-  isTourSongUnlocked,
-  TOUR_PASS_ACCURACY,
-  TOUR_TRACKS,
-  TOUR_VENUES,
-  tourStart,
-} from '../../shared/tour';
+import { isTourSongCleared, TOUR_PASS_ACCURACY, TOUR_TRACKS, TOUR_VENUES, tourStart } from '../../shared/tour';
 import type { Difficulty } from '../../shared/song';
 import { useApp } from '../state/app-context';
 import { stageArt } from '../lib/stage-art';
 import { sfx } from '../game/sfx';
-import { saveStore, setStore, settingsStore, tourStore, useCell } from '../state/store';
-import { Screen, Stars } from './common';
+import { settingsStore, tourStore, useCell } from '../state/store';
+import { Screen } from './common';
+import VenueCard from './VenueCard';
 
 export default function TourScreen() {
   const app = useApp();
   const progress = useCell(tourStore);
   const settings = useCell(settingsStore);
-  const save = useCell(saveStore);
-  const sets = useCell(setStore);
-  const headline = (name: string, ids: string[]) => {
-    sfx.play('ui-select');
-    void app.launch(
-      ids[0],
-      {
-        mode: 'tour',
-        difficulty: settings.difficulty,
-        mods: [],
-        tour: true,
-        set: { name, ids, index: 0, score: 0, ratings: [] },
-      },
-      { name: 'tour' },
-    );
-  };
   const nextId = tourStart(progress);
   const next = TOUR_TRACKS.find(track => track.id === nextId);
   const cleared = TOUR_TRACKS.filter(track => isTourSongCleared(track.id, progress)).length;
+  // Venues open in order, so everything before the next song's venue is cleared and everything after it is locked.
+  const stop = next ? TOUR_VENUES.findIndex(venue => venue.tracks.includes(next)) : TOUR_VENUES.length;
+  const playing = TOUR_VENUES[stop];
+  const finished = TOUR_VENUES.slice(0, stop);
+  const ahead = TOUR_VENUES.slice(stop + 1);
   const open = (id: string) => {
-    if (!isTourSongUnlocked(id, progress)) {
-      sfx.play('ui-error');
-      return;
-    }
     sfx.play('ui-select');
     void app.launch(id, { mode: 'tour', difficulty: settings.difficulty, mods: [], tour: true }, { name: 'tour' });
   };
@@ -101,128 +79,48 @@ export default function TourScreen() {
           </div>
         </div>
       )}
-      <ol className="venues">
-        {TOUR_VENUES.map((venue, index) => {
-          const available = isTourSongUnlocked(venue.tracks[0].id, progress);
-          const done = venue.tracks.every(track => isTourSongCleared(track.id, progress));
-          const art = stageArt(venue.tracks[0].id);
-          const best = sets[`${venue.name}:${settings.difficulty}`];
-          return (
-            <li key={venue.id} className={`venue${available ? '' : ' locked'}${done ? ' done' : ''}`}>
-              <div className="venue-art" style={art ? { backgroundImage: `url("${art}")` } : undefined}>
-                <span className="venue-stop">{index + 1}</span>
-                <h3>{venue.name}</h3>
-                {best && (best.platinum || best.rating >= 80) && (
-                  <span
-                    className={`record-badge${best.platinum ? ' platinum' : ''}`}
-                    title={`${best.platinum ? 'Platinum' : 'Gold'} record on ${difficultyNames[settings.difficulty]}`}
-                  >
-                    {best.platinum ? 'Platinum' : 'Gold'}
-                  </span>
-                )}
-                <span className="venue-state">
-                  {!available ? (
-                    <>
-                      <LockKeyhole size={13} aria-hidden="true" /> Locked
-                    </>
-                  ) : done ? (
-                    <>
-                      <Check size={13} aria-hidden="true" /> Cleared
-                    </>
-                  ) : (
-                    'Open'
-                  )}
-                </span>
-              </div>
-              <p className="venue-scene">
-                {available
-                  ? done
-                    ? venue.sendoff
-                    : venue.scene
-                  : `Clear every song at ${TOUR_VENUES[index - 1]?.name} to play here.`}
-              </p>
-              <ul className="venue-tracks">
-                {venue.tracks.map(track => {
-                  const unlocked = isTourSongUnlocked(track.id, progress);
-                  const passed = isTourSongCleared(track.id, progress);
-                  const record = save.records[recordKey(track.id, settings.difficulty)];
-                  return (
-                    <li key={track.id}>
-                      <button
-                        disabled={!unlocked}
-                        className={track.id === nextId ? 'current' : ''}
-                        onClick={() => open(track.id)}
-                      >
-                        {unlocked ? (
-                          passed ? (
-                            <Check size={14} aria-hidden="true" />
-                          ) : (
-                            <Play size={14} aria-hidden="true" />
-                          )
-                        ) : (
-                          <LockKeyhole size={14} aria-hidden="true" />
-                        )}
-                        <span>
-                          <span className="visually-hidden">{unlocked ? 'Play ' : 'Locked: '}</span>
-                          {track.title}
-                        </span>
-                        {record ? (
-                          <Stars count={record.stars} size={11} />
-                        ) : passed ? (
-                          <small>{progress[track.id]}%</small>
-                        ) : null}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {venue.tracks.length > 1 && (
-                <div className="venue-set">
-                  <button
-                    disabled={!done}
-                    onClick={() =>
-                      headline(
-                        venue.name,
-                        venue.tracks.map(track => track.id),
-                      )
-                    }
-                    title={
-                      done
-                        ? 'Play every song here back to back for one score'
-                        : 'Clear every song here to unlock the headline set'
-                    }
-                  >
-                    <Disc3 size={15} aria-hidden="true" />
-                    Headline set
-                  </button>
-                  {best ? (
-                    <span className={best.platinum ? 'gold platinum' : best.rating >= 80 ? 'gold' : ''}>
-                      {best.platinum ? 'Platinum record · ' : best.rating >= 80 ? 'Gold record · ' : ''}
-                      {best.score.toLocaleString()} on {difficultyNames[settings.difficulty]}
-                    </span>
-                  ) : (
-                    <span>
-                      {done
-                        ? `${venue.tracks.length} songs, one score. A record for each difficulty.`
-                        : 'Clear the venue to unlock'}
-                    </span>
-                  )}
-                  {best && (
-                    <small className="venue-set-note">
-                      {best.rating.toFixed(1)}% average timing
-                      {best.platinum
-                        ? ''
-                        : best.rating >= 80
-                          ? ' · platinum needs 85% on every song'
-                          : ` · ${(80 - best.rating).toFixed(1)} short of gold`}
+      <div className="tour-groups">
+        {playing && (
+          <section>
+            <h2>Now playing</h2>
+            <ol className="venues">
+              <VenueCard venue={playing} nextId={next?.id} />
+            </ol>
+          </section>
+        )}
+        {ahead.length > 0 && (
+          <section>
+            <h2>Coming up</h2>
+            <ol className="venues-ahead">
+              {ahead.map((venue, index) => {
+                const art = stageArt(venue.tracks[0].id);
+                return (
+                  <li key={venue.id}>
+                    <span className="thumb" style={art ? { backgroundImage: `url("${art}")` } : undefined} />
+                    <strong>
+                      {stop + index + 2}. {venue.name}
+                    </strong>
+                    <small>
+                      {venue.tracks.length} {venue.tracks.length === 1 ? 'song' : 'songs'}
                     </small>
-                  )}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                    <LockKeyhole size={18} role="img" aria-label="Locked" />
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        )}
+        {finished.length > 0 && (
+          <section className="tour-cleared">
+            <h2>Cleared</h2>
+            <ol className="venues">
+              {finished.map(venue => (
+                <VenueCard key={venue.id} venue={venue} />
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
     </Screen>
   );
 }
