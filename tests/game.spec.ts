@@ -1700,3 +1700,24 @@ test("Daily challenge opens today's song when it is selected after the first req
   await expect(button(page, 'Start')).toBeEnabled();
   await expect(page.locator('.stage')).toContainText('Daily challenge');
 });
+
+test('Escape and then Enter pause and resume a song even when the mouse rests where Quit appears.', async ({
+  page,
+  game,
+}) => {
+  await seedPlayer(page);
+  await page.goto(`${game.url}/songs`);
+  await chooseSong(page, 'River Amp');
+  await button(page, 'Start').click();
+  await expect(page.locator('.stage')).toHaveAttribute('data-state', 'playing');
+  await page.keyboard.press('Escape');
+  const quit = await button(page, 'Quit').boundingBox();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.stage')).toHaveAttribute('data-state', 'playing');
+  await page.mouse.move(quit!.x + 20, quit!.y + 20);
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Resume')).toBeFocused();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.stage')).toHaveAttribute('data-state', 'playing');
+});

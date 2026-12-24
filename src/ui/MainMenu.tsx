@@ -257,7 +257,7 @@ export default function MainMenu() {
           <button
             key={item.id}
             className={itemIndex === index ? 'active' : ''}
-            onMouseEnter={() => {
+            onMouseMove={() => {
               if (itemIndex !== index) {
                 setIndex(itemIndex);
                 sfx.play('ui-move');

@@ -34,7 +34,10 @@ export default function PauseCard({ items, index, onHover, holding, settings, pr
             <button
               key={item.label}
               className={at === index ? 'primary' : ''}
-              onMouseEnter={() => onHover(at)}
+              // Only a mouse that moves picks an item. The card can open under a resting one.
+              onMouseMove={() => {
+                if (at !== index) onHover(at);
+              }}
               onClick={item.run}
             >
               <item.icon aria-hidden="true" size={18} />
