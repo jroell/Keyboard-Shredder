@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './tests',
+  testDir: './tests/e2e',
   outputDir: process.env.LIVE_MUSIC_SECONDS
     ? 'test-results/live-' + process.env.LIVE_MUSIC_SECONDS
     : 'test-results/fixtures',
