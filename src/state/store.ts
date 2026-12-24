@@ -43,7 +43,7 @@ function laneKeys(value: unknown, fallback: string[]) {
 const clamp = (value: unknown, low: number, high: number, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(low, Math.min(high, value)) : fallback;
 
-export function normalizeSettings(value: unknown): Settings {
+function normalizeSettings(value: unknown): Settings {
   const input = (value && typeof value === 'object' ? value : {}) as Partial<Settings>;
   const party = Array.isArray(input.partyKeys) ? input.partyKeys : [];
   const partyKeys: [string[], string[]] = [laneKeys(party[0], DEFAULT_SETTINGS.partyKeys[0]), laneKeys(party[1], DEFAULT_SETTINGS.partyKeys[1])];

@@ -25,7 +25,7 @@ const keyLayout = PRACTICE_ROWS.flatMap(({ keys }, row) => keys.map((code, index
 }));
 keyLayout.push({ code: 'Space', label: 'Space', char: ' ', row: 4, column: 4.5, finger: 'thumb', hand: 'both' });
 // Backspace has its own sign in a lesson text. It sits past the right edge, under the right little finger.
-export const ERASE = '⌫';
+const ERASE = '⌫';
 keyLayout.push({ code: 'Backspace', label: ERASE, char: ERASE, row: 0, column: 9, finger: 'R-pinky', hand: 'R' });
 
 // Capital letters and a few marks need Shift. They are their own "keys", written as Shift+<code>.
@@ -419,7 +419,7 @@ export function wpm(correctChars: number, elapsedMs: number): number {
   return elapsedMs < 1000 ? 0 : Math.round(correctChars * 120_000 / elapsedMs) / 10;
 }
 
-export type KeyStat = { attempts: number; hits: number; timingTotal: number };
+type KeyStat = { attempts: number; hits: number; timingTotal: number };
 export type KeyStats = Record<string, KeyStat>;
 
 export function mergeKeyStats(a: KeyStats, b: KeyStats): KeyStats {

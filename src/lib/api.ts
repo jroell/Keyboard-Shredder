@@ -3,7 +3,7 @@ import type { ModId } from '../../shared/modifiers';
 import type { DailyChallenge } from '../../shared/daily';
 import type { InputLog } from '../game/session';
 
-export type ScoreEntry = { rank: number; name: string; score: number; rating: number; stars: number; combo: number; fullCombo: boolean; you: boolean };
+type ScoreEntry = { rank: number; name: string; score: number; rating: number; stars: number; combo: number; fullCombo: boolean; you: boolean };
 export type Board = { entries: ScoreEntry[]; you: { rank: number; score: number } | null; total: number };
 export type Daily = DailyChallenge & Board & { title: string; genre: string };
 export type Submitted = { score: number; rating: number; stars: number; rank: number; best: boolean; previous: number | null; daily?: { rank: number; best: boolean } };

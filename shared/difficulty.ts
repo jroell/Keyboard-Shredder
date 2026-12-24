@@ -30,7 +30,7 @@ export function easyChart(chart: Chart): SongEvent[] {
 }
 
 /** Three centre lanes, at most one note per beat, no chords. */
-export function beginnerChart(chart: Chart): SongEvent[] {
+function beginnerChart(chart: Chart): SongEvent[] {
   const events: SongEvent[] = [];
   const beat = 60_000 / Math.max(40, chart.bpm);
   const spacing = Math.max(480, Math.min(900, beat));
@@ -49,7 +49,7 @@ export function beginnerChart(chart: Chart): SongEvent[] {
 }
 
 /** The normal chart with most chords thinned to single notes. */
-export function mediumChart(chart: Chart): SongEvent[] {
+function mediumChart(chart: Chart): SongEvent[] {
   const source = chart.events.normal;
   let chords = 0;
   return source.map((note, index) => {

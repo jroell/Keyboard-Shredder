@@ -12,7 +12,7 @@ import { loadRecording, type Recording } from '../lib/recording';
 import { sfx } from '../game/sfx';
 import { completeRun } from '../state/progress';
 import { settingsStore, useCell } from '../state/store';
-import { PlayerCard } from './Profile';
+import { PlayerCard } from './PlayerCard';
 import GameScreen from './GameScreen';
 import { Screen } from './common';
 
@@ -132,7 +132,6 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
 
   const cooperative = duel ? duel.mode === 'coop' : coop;
   const mixedDuel = !!duel && !cooperative && duel.players.length === 2 && duel.players[0].difficulty !== duel.players[1].difficulty;
-  const mixedLevels = !!duel && duel.mode !== 'coop' && duel.players.length === 2 && duel.players[0].difficulty !== duel.players[1].difficulty;
   const team = duel?.coop;
   const nextSong = TOUR_TRACKS.find(item => item.id === team?.nextSongId);
   const venue = TOUR_VENUES.find(item => item.tracks.some(song => song.id === duel?.song.id));
@@ -210,8 +209,8 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
             {!team && duel.winner === player.slot && <Crown aria-hidden="true" />}
             <PlayerCard profile={player.profile} />
             <span>{player.slot === slot ? 'You' : partner}</span>
-            <strong>{mixedLevels ? `${player.rating.toFixed(1)}%` : player.score.toLocaleString()}</strong>
-            <p>{mixedLevels ? `timing rating · ${player.score.toLocaleString()} points · ` : ''}{difficultyNames[player.difficulty]} · {player.hits} {player.hits === 1 ? 'note' : 'notes'} hit · Best combo {player.bestCombo}</p>
+            <strong>{mixedDuel ? `${player.rating.toFixed(1)}%` : player.score.toLocaleString()}</strong>
+            <p>{mixedDuel ? `timing rating · ${player.score.toLocaleString()} points · ` : ''}{difficultyNames[player.difficulty]} · {player.hits} {player.hits === 1 ? 'note' : 'notes'} hit · Best combo {player.bestCombo}</p>
           </div>)}
         </div>
         {duel.reason && <p role="status">{duel.reason}</p>}

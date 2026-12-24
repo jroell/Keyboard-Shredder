@@ -32,7 +32,7 @@ export type RunSummary = {
   genre?: string;
 };
 
-export type SongRecord = {
+type SongRecord = {
   score: number;
   stars: number;
   grade: Grade;

@@ -46,7 +46,7 @@ function useCountUp(target: number, delay: number, duration = 1100) {
 
 const songTitles: Record<string, string> = Object.fromEntries(TOUR_TRACKS.map(track => [track.id, track.title]));
 
-export function challengeLink(songId: string, difficulty: string, score: number, name: string, mods: string[]) {
+function challengeLink(songId: string, difficulty: string, score: number, name: string, mods: string[]) {
   const link = new URL(location.origin + location.pathname);
   link.searchParams.set('c', [songId, difficulty, score, name.slice(0, 24) || 'A friend', mods.join('+')].join('~'));
   return link.href;
@@ -87,16 +87,13 @@ function Timeline({ result, durationMs, names, onPractice }: { result: RunResult
     const slips = result.troubles.filter(item => item.kind !== 'miss' && item.timeMs >= index * size && item.timeMs < (index + 1) * size).length;
     return { total: events.length, judged: judged.length, hits, slips };
   });
-  // The costliest moments: a broken streak first, then anything else, a few seconds apart.
-  // Moments in the costliest section come first, then broken streaks, a few seconds apart.
-  const worst = sections.reduce((best, section, index) => section.judged - section.hits + section.slips > sections[best].judged - sections[best].hits + sections[best].slips ? index : best, 0);
-  const inWorst = (timeMs: number) => Math.floor(timeMs / size) === worst;
+  const weakest = weakestSection(result, durationMs);
+  // Moments in the weakest section come first, then broken streaks, a few seconds apart.
+  const inWorst = (timeMs: number) => Math.floor(timeMs / size) === weakest;
   const spots = [...result.troubles].sort((a, b) => Number(inWorst(b.timeMs)) - Number(inWorst(a.timeMs)) || b.streak - a.streak || a.timeMs - b.timeMs)
     .filter((item, index, all) => all.findIndex(other => Math.abs(other.timeMs - item.timeMs) < 4000) === index).slice(0, 4).sort((a, b) => Number(inWorst(b.timeMs)) - Number(inWorst(a.timeMs)) || a.timeMs - b.timeMs);
   const label = { miss: 'missed note', stray: 'stray press', drop: 'hold let go early' };
-  // Missed notes and slips both cost points, so the weakest section is the one with the most of either.
   const cost = (section: typeof sections[number]) => section.judged - section.hits + section.slips;
-  const weakest = sections.reduce((worst, section, index) => cost(section) > cost(sections[worst]) ? index : worst, 0);
   const clean = sections.every(section => section.hits === section.judged && !section.slips);
   return <figure className="timeline">
     <figcaption><strong>Song map</strong> {clean ? 'No section gave you trouble.' : `${sections.every(section => section.hits === 0) ? (sections.some(section => section.judged === 0) ? 'No notes were hit before the song ended.' : 'Every section was missed.') : sections.every(section => cost(section) === cost(sections[0])) ? 'Every section cost you about the same.' : `The ${names[weakest]} (section ${weakest + 1}) cost you the most.`} `}

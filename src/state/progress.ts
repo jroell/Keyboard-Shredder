@@ -15,16 +15,16 @@ export type Outcome = RunOutcome & {
   tour?: { cleared: boolean; firstClear: boolean };
 };
 
-export function localDateKey(now = new Date()) {
+function localDateKey(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
-export function tourClearedCount() {
+function tourClearedCount() {
   const progress = tourStore.get();
   return TOUR_TRACKS.filter(track => isTourSongCleared(track.id, progress)).length;
 }
 
-export function lessonsPassedCount() {
+function lessonsPassedCount() {
   const progress = lessonStore.get();
   return TYPING_LESSONS.filter(lesson => lessonStatus(lesson.id, progress) === 'passed').length;
 }

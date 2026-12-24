@@ -23,7 +23,7 @@ export const FINGER_COLORS: Record<string, string> = {
   'R-index': '#35d6e8', 'R-middle': '#5b8cff', 'R-ring': '#a779ff', 'R-pinky': '#ff6fe0', thumb: '#d9d2ff',
 };
 
-export function rgb(hex: string): [number, number, number] {
+function rgb(hex: string): [number, number, number] {
   const value = hex.replace('#', '');
   const full = value.length === 3 ? value.split('').map(part => part + part).join('') : value;
   return [parseInt(full.slice(0, 2), 16), parseInt(full.slice(2, 4), 16), parseInt(full.slice(4, 6), 16)];

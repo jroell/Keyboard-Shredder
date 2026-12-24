@@ -1,5 +1,5 @@
 export type Difficulty = 'beginner' | 'easy' | 'medium' | 'hard' | 'expert';
-export type ChartLevel = 'easy' | 'normal' | 'hard';
+type ChartLevel = 'easy' | 'normal' | 'hard';
 export type SongEvent = { id: string; timeMs: number; lanes: number[]; durationMs: number };
 export type Chart = {
   version: 1;
@@ -15,5 +15,5 @@ export type Song = {
   /** 1 (relaxed) to 5 (frantic), from how many notes per second the chart has. */
   intensity?: number; bpm?: number;
 };
-export type Stage = 'queued' | 'composing' | 'charting' | 'ready' | 'failed';
+type Stage = 'queued' | 'composing' | 'charting' | 'ready' | 'failed';
 export type Job = { id: string; stage: Stage; error?: string; canRetryChart?: boolean };

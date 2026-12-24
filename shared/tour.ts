@@ -1,4 +1,4 @@
-export type TourTrack = { id: string; title: string };
+type TourTrack = { id: string; title: string };
 export type TourVenue = {
   id: string;
   name: string;

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { Auth } from 'firebase/auth';
 
-export default function AccountAccess({ auth, invite }: { auth: Auth; invite: boolean }) {
+export default function AccountAccess({ auth }: { auth: Auth }) {
   const [mode, setMode] = useState<'login' | 'create' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -32,7 +32,7 @@ export default function AccountAccess({ auth, invite }: { auth: Auth; invite: bo
   }
   const switchTo = (next: typeof mode) => { setMode(next); setPassword(''); setMessage(''); };
   return <section className="panel settings account-panel">
-    <h2>{invite ? 'Sign in to join the duel' : mode === 'create' ? 'Create your account' : 'Your account'}</h2>
+    <h2>{mode === 'create' ? 'Create your account' : 'Your account'}</h2>
     <form onSubmit={event => void submit(event)}>
       <label>Email<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></label>
       {mode !== 'reset' && <label>Password<input type="password" minLength={6} required

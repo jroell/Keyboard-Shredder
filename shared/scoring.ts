@@ -1,10 +1,10 @@
 import type { SongEvent } from './song';
 import { ratingFor, type Tally } from './rating';
 
-export type Judgement = 'Perfect' | 'Great' | 'Good' | 'Miss' | 'Sustain dropped' | 'Wrong key';
-export const PERFECT_MS = 45;
-export const GREAT_MS = 80;
-export const POINTS = { Perfect: 100, Great: 75, Good: 50, sustain: 30 } as const;
+type Judgement = 'Perfect' | 'Great' | 'Good' | 'Miss' | 'Sustain dropped' | 'Wrong key';
+const PERFECT_MS = 45;
+const GREAT_MS = 80;
+const POINTS = { Perfect: 100, Great: 75, Good: 50, sustain: 30 } as const;
 export const BOOST_MS = 8000;
 export type ScoreEvent =
   | { type: 'hit'; judgement: 'Perfect' | 'Great' | 'Good'; event: SongEvent; lanes: number[]; offsetMs: number; points: number; combo: number; multiplier: number; boosted: boolean; timeMs: number }

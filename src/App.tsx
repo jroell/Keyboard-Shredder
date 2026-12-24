@@ -49,13 +49,13 @@ class ScreenBoundary extends Component<{ onMenu: () => void; children: ReactNode
 }
 
 export type Config = { authEmulator?: string; firebase: FirebaseOptions | null; localTest: boolean; musicEnabled: boolean; guest?: boolean };
-export type ScreenName = 'title' | 'menu' | 'songs' | 'tour' | 'academy' | 'party' | 'online' | 'locker' | 'settings' | 'create';
+type ScreenName = 'title' | 'menu' | 'songs' | 'tour' | 'academy' | 'party' | 'online' | 'locker' | 'settings' | 'create';
 export type Route =
   | { name: Exclude<ScreenName, 'online'> }
   | { name: 'online'; invite: string; coop: boolean }
   | { name: 'play'; recording: Recording; setup: RunSetup; back: Route };
 
-export type AppApi = {
+type AppApi = {
   config?: Config; auth?: Auth; user: User | null | undefined; songs: Song[]; profile?: Profile;
   go: (route: Route) => void;
   launch: (songId: string, setup: RunSetup, back: Route) => Promise<void>;

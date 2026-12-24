@@ -4,7 +4,7 @@ import type { Job } from '../../shared/song';
 import { useApp } from '../App';
 import { call } from '../lib/api';
 import { settingsStore, useCell } from '../state/store';
-import AccountAccess from '../components/AccountAccess';
+import AccountAccess from './AccountAccess';
 import { Screen } from './common';
 
 const defaultPrompt = 'Punchy blues rock with a gritty electric guitar riff and a tight backbeat';
@@ -84,7 +84,7 @@ export default function CreateTrack() {
     {!allowed ? <section className="panel">
       <h2>Sign in to compose</h2>
       <p>Guests can play the whole setlist. Composing a new song needs a free account, so your tracks stay in your library.</p>
-      {app.auth ? <AccountAccess auth={app.auth} invite={false} /> : <p role="status">Sign-in is not set up on this server.</p>}
+      {app.auth ? <AccountAccess auth={app.auth} /> : <p role="status">Sign-in is not set up on this server.</p>}
     </section> : <form className="panel composer" onSubmit={event => void generate(event)}>
       <h2><Music2 aria-hidden="true" /> Describe your music</h2>
       <label htmlFor="prompt" className="field">Describe your music

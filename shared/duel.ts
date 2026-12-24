@@ -21,7 +21,7 @@ export type Profile = {
   name: string; avatar: typeof avatars[number]; palette: keyof typeof palettes;
   speed: number; badge: Badge | null; badges: Badge[]; played: number; wins: number;
 };
-export type DuelPlayer = {
+type DuelPlayer = {
   slot: number; profile: Profile; connected: boolean; ready: boolean; score: number;
   /** The chart this player chose. Players in one room may differ. */
   difficulty: Difficulty; rating: number;

@@ -5,7 +5,7 @@ import { sfx } from '../game/sfx';
 import { stopPreview } from '../lib/preview';
 import { DEFAULT_SETTINGS, saveStore, settingsStore, useCell, type Settings } from '../state/store';
 import { emptySave } from '../../shared/progression';
-import AccountAccess from '../components/AccountAccess';
+import AccountAccess from './AccountAccess';
 import { Screen } from './common';
 import GuitarSetup from './GuitarSetup';
 
@@ -149,7 +149,7 @@ export default function SettingsScreen() {
           <button onClick={() => void import('firebase/auth').then(({ signOut }) => signOut(app.auth!))}>Sign out</button>
         </> : app.auth ? <>
           <p>You are playing as a guest. Sign in to create your own tracks with AI and keep them in your library.</p>
-          <AccountAccess auth={app.auth} invite={false} />
+          <AccountAccess auth={app.auth} />
         </> : <p>You are playing as a guest. Your progress is saved in this browser.</p>}
       </section>
       <section className="panel">

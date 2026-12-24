@@ -1,4 +1,4 @@
-import { Check, LockKeyhole, Play, Users } from 'lucide-react';
+import { Check, Disc3, LockKeyhole, Play, Users } from 'lucide-react';
 import { DIFFICULTIES, difficultyNames } from '../../shared/difficulty';
 import { recordKey } from '../../shared/progression';
 import { isTourSongCleared, isTourSongUnlocked, TOUR_PASS_ACCURACY, TOUR_TRACKS, TOUR_VENUES, tourStart } from '../../shared/tour';
@@ -7,7 +7,6 @@ import { useApp } from '../App';
 import { stageArt } from '../lib/stage-art';
 import { sfx } from '../game/sfx';
 import { saveStore, setStore, settingsStore, tourStore, useCell } from '../state/store';
-import { Disc3 } from 'lucide-react';
 import { Screen, Stars } from './common';
 
 export default function TourScreen() {

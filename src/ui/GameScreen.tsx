@@ -75,7 +75,7 @@ type Props = {
 };
 
 /** Minutes, seconds and tenths, for a loop edge that moves less than a second per step. */
-export const fineClock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor(ms / 100) % 10}`;
+const fineClock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}.${Math.floor(ms / 100) % 10}`;
 export const clock = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`;
 
 /** A song is split into this many sections for practice and for the results timeline. */
@@ -919,7 +919,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
 }
 
 /** Name of the first connected controller, updated when one is plugged in or removed. */
-export function useGuitarName() {
+function useGuitarName() {
   const [name, setName] = useState(() => { const pad = pads()[0]; return pad ? padName(pad) : ''; });
   useEffect(() => {
     const update = () => { const pad = pads()[0]; setName(pad ? padName(pad) : ''); };
