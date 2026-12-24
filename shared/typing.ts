@@ -338,8 +338,7 @@ function typingGroups(length: number, options: TypingOptions): { groups: string[
   const fixing = preferred.has(ERASE) && options.kind === 'words';
   const vim = options.kind === 'drill' && options.keys.length <= 9 && ['KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyW', 'KeyB'].every(code => options.keys.includes(code));
   const cased = options.keys.some(needsShift);
-  const marks = ['.', '?', '!'].filter(mark => allowed.has(mark));
-  const dress = (phrase: string, index: number) => {
+  const dress = (phrase: string) => {
     if (!cased) return phrase;
     if (options.kind !== 'sentences') return phrase[0].toUpperCase() + phrase.slice(1);
     const body = phrase.split(' ').map(word => word === 'i' ? 'I' : word).join(' ');
@@ -347,8 +346,8 @@ function typingGroups(length: number, options: TypingOptions): { groups: string[
   };
   // Question marks only follow real questions, and exclamation marks real shouts.
   const marked = [
-    ...(allowed.has('?') ? QUESTIONS.filter(plain).map(text => dress(text, 0).replace(/\.$/, '') + '?') : []),
-    ...(allowed.has('!') ? SHOUTS.filter(plain).map(text => dress(text, 0).replace(/\.$/, '') + '!') : []),
+    ...(allowed.has('?') ? QUESTIONS.filter(plain).map(text => dress(text).replace(/\.$/, '') + '?') : []),
+    ...(allowed.has('!') ? SHOUTS.filter(plain).map(text => dress(text).replace(/\.$/, '') + '!') : []),
   ];
   const source = vim ? VIM_MOVES : sentences.length ? sentences : fixing ? words.filter(word => word.length >= 3 && word.length <= 6 && /^[a-z]+$/.test(word)).map(slip).filter(word => word.includes(ERASE))
     : words.length >= 8 ? words.filter(word => !word.includes(ERASE)) : [];

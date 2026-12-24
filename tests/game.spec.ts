@@ -8,7 +8,7 @@ import { DIFFICULTIES, difficultyNames } from '../shared/difficulty';
 import type { Difficulty, Job, Song } from '../shared/song';
 import { TYPING_LESSONS } from '../shared/typing';
 import { TOUR_VENUES } from '../shared/tour';
-import { chartTime, playSong, waitForState, type ShredderWindow } from './helpers/player';
+import { chartTime, playSong, waitForState } from './helpers/player';
 
 const studioHeaders = { Authorization: 'Bearer test-player' };
 const songTimeout = 140_000;
@@ -93,7 +93,7 @@ const songRow = (page: Page, title: string) => page.getByRole('option').filter({
 const results = (page: Page) => page.getByRole('region').filter({ has: page.locator('#results-title') });
 const points = (value: string | null) => Number(value?.replace(/,/g, ''));
 const hudPoints = async (page: Page) => points(await score(page).textContent());
-const scoredPoints = (page: Page) => page.evaluate(() => (window as ShredderWindow).__shredder!.session.scorings[0].score);
+const scoredPoints = (page: Page) => page.evaluate(() => window.__shredder!.session.scorings[0].score);
 
 async function seedPlayer(page: Page, name = 'Tester') {
   await page.addInitScript(name => {
@@ -164,13 +164,13 @@ function stat(page: Page, label: string) {
 }
 
 async function noteTimes(page: Page) {
-  await page.waitForFunction(() => !!(window as ShredderWindow).__shredder?.players[0]);
-  return page.evaluate(() => (window as ShredderWindow).__shredder!.players[0].events);
+  await page.waitForFunction(() => !!window.__shredder?.players[0]);
+  return page.evaluate(() => window.__shredder!.players[0].events);
 }
 
 async function waitForPosition(page: Page, ms: number) {
   await page.waitForFunction(time => {
-    const session = (window as ShredderWindow).__shredder?.session;
+    const session = window.__shredder?.session;
     return session?.state === 'playing' && !session.counting && session.rawTime() >= time;
   }, ms, { timeout: 20_000 });
 }
@@ -264,7 +264,7 @@ test('Escape freezes playback for 500 ms and a re-held sustain scores after the 
   expect(sustain).toBeDefined();
   await start(page);
   const code = await page.evaluate(note => {
-    const { session, players } = (window as ShredderWindow).__shredder!;
+    const { session, players } = window.__shredder!;
     const code = players[0].keys[note.lanes[0]];
     return new Promise<string>(resolve => {
       const frame = () => {
@@ -302,7 +302,7 @@ test('A Blacktop Sparks hit brings the lead guitar into the mix and adjacent mis
   await page.addInitScript(() => {
     const meters: AnalyserNode[] = [];
     const connect = AudioBufferSourceNode.prototype.connect;
-    AudioBufferSourceNode.prototype.connect = function (...args: Parameters<AudioNode['connect']>) {
+    AudioBufferSourceNode.prototype.connect = function (this: AudioBufferSourceNode, ...args: Parameters<AudioNode['connect']>) {
       const destination = args[0];
       if (this.buffer && this.buffer.duration > 10 && destination instanceof GainNode) {
         const meter = this.context.createAnalyser();
@@ -324,7 +324,7 @@ test('A Blacktop Sparks hit brings the lead guitar into the mix and adjacent mis
   const triplet = (await noteTimes(page)).filter(note => note.timeMs > 300 && !note.durationMs).slice(0, 3);
   await start(page);
   const levels = await page.evaluate(notes => {
-    const { session, players } = (window as ShredderWindow).__shredder!;
+    const { session, players } = window.__shredder!;
     const sample = (window as unknown as { stemSamples(): number[] }).stemSamples;
     const hit = notes[1];
     const code = players[0].keys[hit.lanes[0]];
@@ -372,7 +372,7 @@ test('Space leaves an uncharged amp alone and doubles the next note award when t
   const measure = async (boost: boolean) => {
     if (boost) await expect(amp).toHaveAttribute('data-ready', 'true');
     const sample = await page.evaluate(async ({ target, boost }) => {
-      const { session, players } = (window as ShredderWindow).__shredder!;
+      const { session, players } = window.__shredder!;
       const scoring = session.scorings[0];
       const press = (code: string) => {
         window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
@@ -405,7 +405,7 @@ test('Space leaves an uncharged amp alone and doubles the next note award when t
       await waitForPosition(page, 450);
       await expect(amp).toHaveAttribute('data-ready', 'false');
       await page.keyboard.press('Space');
-      const used = await page.evaluate(() => (window as ShredderWindow).__shredder!.session.scorings[0].boostsUsed);
+      const used = await page.evaluate(() => window.__shredder!.session.scorings[0].boostsUsed);
       expect(used).toBe(0);
       await expect(amp).toHaveAttribute('data-boost', 'false');
     })(),
@@ -732,7 +732,7 @@ test('Remapping lane 1 to Q scores with Q and leaves the former A key unable to 
   const [first, ...later] = (await noteTimes(page)).filter(note => note.lanes[0] === 0);
   await start(page);
   await page.evaluate(noteTime => new Promise<void>(resolve => {
-    const { session } = (window as ShredderWindow).__shredder!;
+    const { session } = window.__shredder!;
     const frame = () => {
       if (session.time() < noteTime - 35) return void requestAnimationFrame(frame);
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', bubbles: true }));
@@ -744,7 +744,7 @@ test('Remapping lane 1 to Q scores with Q and leaves the former A key unable to 
   await waitForPosition(page, first.timeMs + 250);
   await expect(score(page)).toHaveText('0');
   await page.evaluate(times => new Promise<void>(resolve => {
-    const { session } = (window as ShredderWindow).__shredder!;
+    const { session } = window.__shredder!;
     let index = 0;
     const frame = () => {
       const time = session.time();
@@ -769,7 +769,7 @@ test('A +100 ms timing offset makes a lane-1 press 100 ms after the audio beat P
   expect(notes.length).toBeGreaterThan(0);
   await start(page);
   const shot = await page.evaluate(async notes => {
-    const { session } = (window as ShredderWindow).__shredder!;
+    const { session } = window.__shredder!;
     for (const note of notes) {
       const target = note.timeMs + 100;
       while (session.rawTime() < target && session.state === 'playing') {
@@ -830,7 +830,7 @@ test('Typing wait mode holds the first letter for 5 seconds without a miss and p
   await start(page);
   await waitForPosition(page, notes[0].timeMs);
   const waited = await page.evaluate(async () => {
-    const { session } = (window as ShredderWindow).__shredder!;
+    const { session } = window.__shredder!;
     const start = performance.now();
     let furthest = session.time();
     while (performance.now() - start < 5000) {
@@ -863,7 +863,7 @@ test('Capital letters scores a letter with Shift and counts the same letter with
   await button(page, 'Capital letters. Open').click();
   const notes = await noteTimes(page);
   const capital = await page.evaluate(() => {
-    const { events, keys } = (window as ShredderWindow).__shredder!.players[0];
+    const { events, keys } = window.__shredder!.players[0];
     const index = events.findIndex(note => keys[note.lanes[0]].startsWith('Shift+'));
     return { index, timeMs: events[index].timeMs, key: keys[events[index].lanes[0]] };
   });
@@ -907,25 +907,27 @@ test('Song map section 3 starts at 25% of the song, loops at 37.5%, and adds no 
   await expect(page.getByRole('group', { name: 'Section' }).getByRole('button', { name: /^Section 3, / }))
     .toHaveAttribute('aria-pressed', 'true');
   await expect(button(page, '75% speed')).toHaveAttribute('aria-pressed', 'true');
-  const duration = await page.evaluate(() => (window as ShredderWindow).__shredder!.chart.durationMs);
+  const duration = await page.evaluate(() => window.__shredder!.chart.durationMs);
   await expect.poll(() => chartTime(page)).toBe(Math.round(duration * 0.25));
   await expect.poll(() => songProgress(page)).toBeCloseTo(0.25, 3);
   await start(page);
   const [end] = await Promise.all([
     page.waitForFunction(() => {
-      const session = (window as ShredderWindow).__shredder?.session;
+      const session = window.__shredder?.session;
       return session?.state === 'finished' && { time: session.rawTime() };
     }, undefined, { timeout: 20_000 }),
     playSong(page),
   ]);
   expect(await end.jsonValue()).toEqual({ time: Math.round(duration * 0.375) });
-  await page.waitForFunction(() => (window as ShredderWindow).__shredder?.session.counting,
+  await page.waitForFunction(() => window.__shredder?.session.counting,
     undefined, { timeout: 10_000 });
   const restart = await page.waitForFunction(() => {
-    const session = (window as ShredderWindow).__shredder?.session;
+    const session = window.__shredder?.session;
     return session?.state === 'playing' && !session.counting && { time: session.rawTime() };
   }, undefined, { timeout: 10_000 });
-  const { time } = await restart.jsonValue();
+  const resumed = await restart.jsonValue();
+  if (!resumed) throw new Error('The loop did not restart playback.');
+  const { time } = resumed;
   expect(time).toBeGreaterThanOrEqual(Math.round(duration * 0.25));
   expect(time).toBeLessThan(Math.round(duration * 0.25) + 150);
   await expect(page.locator('#results-title')).toHaveCount(0);
@@ -936,7 +938,7 @@ test('Song map section 3 starts at 25% of the song, loops at 37.5%, and adds no 
 
 async function activePlaybackSeconds(page: Page) {
   return page.evaluate(async () => {
-    const { session } = (window as ShredderWindow).__shredder!;
+    const { session } = window.__shredder!;
     while (session.counting) await new Promise(requestAnimationFrame);
     const start = performance.now();
     while (session.state === 'playing') await new Promise(requestAnimationFrame);
@@ -1074,7 +1076,7 @@ test('A party battle with two saved players saves each player\'s XP and notes hi
 });
 
 type GuitarSample = { buttons: number[]; timestamp: number };
-type GuitarWindow = typeof window & ShredderWindow & {
+type GuitarWindow = typeof window & {
   setGuitarButtons(buttons: number[]): void;
   setGuitarSource(read: () => GuitarSample): void;
 };

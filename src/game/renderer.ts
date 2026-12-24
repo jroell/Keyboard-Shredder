@@ -467,7 +467,7 @@ export class Highway {
     ctx.stroke();
     ctx.restore();
 
-    this.drawTargets(ctx, timeMs, now, boosting, false);
+    this.drawTargets(ctx, timeMs, now, false);
 
     // Notes, far to near.
     while (this.first < this.events.length && this.events[this.first].timeMs + this.events[this.first].durationMs < timeMs - 450) this.first++;
@@ -479,9 +479,9 @@ export class Highway {
       if (consumed && !scoring.sustaining.has(event.id) && !this.missed.has(event.id)) continue;
       visible.push(event);
     }
-    for (let i = visible.length - 1; i >= 0; i--) this.drawNote(ctx, visible[i], timeMs, now, boosting);
+    for (let i = visible.length - 1; i >= 0; i--) this.drawNote(ctx, visible[i], timeMs, now);
 
-    this.drawTargets(ctx, timeMs, now, boosting, true);
+    this.drawTargets(ctx, timeMs, now, true);
     this.drawParticles(ctx, dt);
     this.drawJudgement(ctx, now);
     if (this.flash > 0.02 && !look.calm) {
@@ -577,7 +577,7 @@ export class Highway {
     }
   }
 
-  private drawTargets(ctx: CanvasRenderingContext2D, timeMs: number, now: number, boosting: boolean, top: boolean) {
+  private drawTargets(ctx: CanvasRenderingContext2D, timeMs: number, now: number, top: boolean) {
     const { layout, scoring } = this;
     const unit = this.laneWidth(0);
     const held = new Set<number>();
@@ -654,7 +654,7 @@ export class Highway {
     }
   }
 
-  private drawNote(ctx: CanvasRenderingContext2D, event: SongEvent, timeMs: number, now: number, boosting: boolean) {
+  private drawNote(ctx: CanvasRenderingContext2D, event: SongEvent, timeMs: number, now: number) {
     const { layout, scoring, look } = this;
     const sustaining = scoring.sustaining.has(event.id);
     const missed = this.missed.has(event.id);

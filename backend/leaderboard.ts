@@ -15,8 +15,9 @@ type LaneInput = [lane: number, down: 0 | 1, timeMs: number];
 export function replayRun(chart: Chart, input: { difficulty?: unknown; mods?: unknown; inputs?: unknown; boosts?: unknown }): ReplayResult {
   const { difficulty, inputs, boosts } = input;
   if (!isDifficulty(difficulty)) return { ok: false, error: 'Choose a valid difficulty.' };
-  const mods = normalizeMods(input.mods);
-  if (!Array.isArray(input.mods) || mods.length !== input.mods.length || mods.some((mod, i) => mod !== input.mods[i])) {
+  const sent = input.mods;
+  const mods = normalizeMods(sent);
+  if (!Array.isArray(sent) || mods.length !== sent.length || mods.some((mod, i) => mod !== sent[i])) {
     return { ok: false, error: 'Choose valid modifiers in their listed order.' };
   }
   if (!Array.isArray(inputs) || inputs.length > 8000) return { ok: false, error: 'Send up to 8,000 key inputs.' };

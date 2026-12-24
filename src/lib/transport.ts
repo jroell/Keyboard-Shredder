@@ -1,5 +1,5 @@
 export async function withAudioDeadline<T>(operation: Promise<T>, message: string) {
-  let timer: ReturnType<typeof setTimeout>;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       operation,
@@ -109,9 +109,8 @@ export class Transport {
     const clockNow = performance.now();
     const contextNow = this.context.currentTime;
     const fallback = contextNow - (this.context.baseLatency || 0) - (this.context.outputLatency || 0);
-    const output = this.context.getOutputTimestamp?.();
-    const outputNow = output && output.contextTime > 0 && output.performanceTime > 0
-      ? output.contextTime + (clockNow - output.performanceTime) / 1000 : NaN;
+    const { contextTime = 0, performanceTime = 0 } = this.context.getOutputTimestamp?.() ?? {};
+    const outputNow = contextTime > 0 && performanceTime > 0 ? contextTime + (clockNow - performanceTime) / 1000 : NaN;
     const time = Math.abs(outputNow - fallback) < 0.25 ? outputNow : fallback;
     return this.offset + ((time - this.contextStart) * 1000 + now - clockNow) * this.rate;
   }

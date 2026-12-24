@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import type { SessionState } from '../../src/game/session';
-import type { SongEvent } from '../../shared/song';
+import '../../src/game/test-handle';
 
 type PlayerOptions = {
   player?: number;
@@ -11,36 +11,15 @@ type PlayerOptions = {
   hold?: boolean;
 };
 
-export type ShredderWindow = Window & {
-  __shredder?: {
-    session: {
-      state: SessionState;
-      counting: boolean;
-      wait: boolean;
-      rawTime(): number;
-      time(): number;
-      scorings: {
-        boostsUsed: number;
-        combo: number;
-        score: number;
-        misses: number;
-        hitOffsets: Map<string, number>;
-      }[];
-    };
-    chart: { durationMs: number };
-    players: { events: SongEvent[]; keys: string[] }[];
-  };
-};
-
 export async function waitForState(page: Page, state: SessionState, timeoutMs = 30_000) {
   await expect.poll(
-    () => page.evaluate(() => (window as ShredderWindow).__shredder?.session.state),
+    () => page.evaluate(() => window.__shredder?.session.state),
     { timeout: timeoutMs, message: `The game session should be ${state}` },
   ).toBe(state);
 }
 
 export async function chartTime(page: Page) {
-  return page.evaluate(() => (window as ShredderWindow).__shredder!.session.time());
+  return page.evaluate(() => window.__shredder!.session.time());
 }
 
 // Call after the stage opens, for example: await playSong(page, { accuracy: 0.5, until: 12_000 });
@@ -50,7 +29,7 @@ export async function playSong(page: Page, options: PlayerOptions = {}) {
     throw new RangeError('Accuracy must be between 0 and 1.');
   }
   await page.evaluate(({ player, accuracy, offsetMs, until, from, hold }) => {
-    const { session, players, chart } = (window as ShredderWindow).__shredder!;
+    const { session, players, chart } = window.__shredder!;
     const { events, keys } = players[player];
     const releases = new Map<string, number>();
     const deadline = performance.now() + chart.durationMs * 2 + 15_000;
@@ -68,7 +47,7 @@ export async function playSong(page: Page, options: PlayerOptions = {}) {
       };
       const frame = () => {
         if (session.state === 'finished' || session.state === 'failed') return finish();
-        if ((window as ShredderWindow).__shredder?.session !== session) {
+        if (window.__shredder?.session !== session) {
           return reject(new Error(`Player ${player + 1}'s session changed at ${session.time()} ms.`));
         }
         if (performance.now() > deadline) {

@@ -232,7 +232,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
           <label className="field">Suggest a different song<select value={nextPick} onChange={event => setNextPick(event.target.value)}>
             <option value="">Choose a track</option>{app.songs.filter(song => song.id !== duel.song.id && song.model === 'starter-setlist').map(song => <option key={song.id} value={song.id}>{song.title}</option>)}</select></label>
           <button disabled={!nextPick || !connected} onClick={() => { action('suggest-song', nextPick); setNextPick(''); }}>Suggest it</button>
-          {duel.suggestion?.by === slot && <p className="muted" role="status">You suggested {duel.suggestion.title}. The host decides.</p>}
+          {duel.suggestion && duel.suggestion.by === slot && <p className="muted" role="status">You suggested {duel.suggestion.title}. The host decides.</p>}
         </div>}
         {duel.phase === 'finished' && me && lastGoal.current && <p className="goal" role="status">
           {(lastGoal.current.full ? me.bestCombo >= lastGoal.current.combo : me.bestCombo > lastGoal.current.combo)

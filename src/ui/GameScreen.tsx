@@ -16,6 +16,7 @@ import { beatPulse, Highway, StageRenderer, type LaneLayout } from '../game/rend
 import { laneLayout, typingLayout } from '../game/layouts';
 import { FINGER_COLORS } from '../game/themes';
 import { sfx } from '../game/sfx';
+import type { ShredderHandle } from '../game/test-handle';
 import { looksLikeGuitar, padFocus, padName, PadReader, pads } from '../game/gamepad';
 import { currentPlayer, laneColors, saveStore, settingsStore, useCell } from '../state/store';
 import { completeRun, creditPlayer, type Outcome } from '../state/progress';
@@ -372,10 +373,10 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
-    const handle = { session: game, chart, players, typing };
-    (window as unknown as Record<string, unknown>).__shredder = handle;
+    const handle: ShredderHandle = { session: game, chart, players, typing };
+    window.__shredder = handle;
     return () => {
-      if ((window as unknown as Record<string, unknown>).__shredder === handle) delete (window as unknown as Record<string, unknown>).__shredder;
+      if (window.__shredder === handle) delete window.__shredder;
       cancelAnimationFrame(frame); observer.disconnect(); renderer.current = null; padFocus.playing = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps

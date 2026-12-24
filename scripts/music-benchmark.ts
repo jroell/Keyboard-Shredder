@@ -15,10 +15,9 @@ const briefs = [
   'Fast pop punk with bright power chords and an octave-lead hook',
 ];
 
-const key = process.env.GEMINI_API_KEY;
 process.env.ELEVENLABS_API_KEY ||= process.env.ELEVEN_LABS_API_KEY || '';
+const key = geminiKey();
 process.env.FIXTURE_MUSIC = '0';
-if (!key || !process.env.ELEVENLABS_API_KEY) throw new Error('Set GEMINI_API_KEY and ELEVENLABS_API_KEY to run the paid comparison.');
 const root = resolve(process.argv[2] || '.song-data/music-benchmark');
 const limit = Number(process.argv[3] || 12);
 if (!Number.isInteger(limit) || limit < 1 || limit > 12) throw new Error('Pass a comparison limit from 1 to 12.');
@@ -85,4 +84,10 @@ async function composeLyria(folder: string, prompt: string, apiKey: string) {
   const mp3 = Buffer.from(result.data, 'base64');
   if (mp3.length > 16 * 1024 * 1024) throw new Error('Lyria returned an oversized recording.');
   await atomicWrite(join(folder, 'master.mp3'), mp3);
+}
+
+function geminiKey() {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key || !process.env.ELEVENLABS_API_KEY) throw new Error('Set GEMINI_API_KEY and ELEVENLABS_API_KEY to run the paid comparison.');
+  return key;
 }

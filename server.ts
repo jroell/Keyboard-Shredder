@@ -38,6 +38,7 @@ async function authenticate(token: string) {
     try { return (await admin.verifyIdToken(token)).uid; }
     catch { return undefined; }
   }
+  return undefined;
 }
 const duels = attachDuels(server, authenticate, store, profiles);
 // Express 5 answers 404 for any path with a dot folder in it, and the default data folder is .song-data.
@@ -78,13 +79,17 @@ app.use('/api', async (request, response, next) => {
   response.set('Cache-Control', 'private, no-store');
   const token = request.get('authorization')?.match(/^Bearer (.+)$/)?.[1] || '';
   const uid = await authenticate(token);
-  if (!uid) return response.status(401).json({ error: 'Sign in to access your studio.' });
+  if (!uid) {
+    response.status(401).json({ error: 'Sign in to access your studio.' });
+    return;
+  }
   response.locals.uid = uid;
   next();
 });
-app.post('/api/scores', (request, response, next) => {
+app.post('/api/scores', (_request, response, next) => {
   if (!allowScore(response.locals.uid)) {
-    return response.status(429).json({ error: 'Too many score submissions. Try again in a few minutes.' });
+    response.status(429).json({ error: 'Too many score submissions. Try again in a few minutes.' });
+    return;
   }
   next();
 }, express.json({ limit: '400kb' }), async (request, response) => {
