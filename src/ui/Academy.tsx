@@ -107,11 +107,9 @@ export default function Academy() {
       onBack={() => app.back({ name: 'menu' })}
       className="academy-screen"
     >
-      {typeof matchMedia === 'function' && matchMedia('(hover: none) and (pointer: coarse)').matches && (
-        <p className="challenge-result lost" role="note">
-          Typing lessons need a physical keyboard. Connect one, or open the academy on a computer.
-        </p>
-      )}
+      <p className="challenge-result lost touch-only" role="note">
+        Typing lessons need a physical keyboard. Connect one, or open the academy on a computer.
+      </p>
       <div className="academy-top">
         <section className="panel academy-next">
           <p className="eyebrow">{passed ? 'Up next' : 'Start here'}</p>

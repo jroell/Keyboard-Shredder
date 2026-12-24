@@ -134,6 +134,14 @@ button.ghost {
   border-color: transparent;
   color: var(--muted);
 }
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.panel .button-row {
+  margin-top: 0.7rem;
+}
 button.link {
   min-height: 0;
   padding: 0;
@@ -142,6 +150,15 @@ button.link {
   color: var(--cyan);
   text-decoration: underline;
   border-radius: 4px;
+}
+@media (hover: none) and (pointer: coarse) {
+  button.link {
+    min-height: 44px;
+  }
+  /* Inside a sentence the tap area may reach over the lines around it. */
+  p button.link {
+    margin-block: -0.7rem;
+  }
 }
 button.danger {
   background: #ff5a5a22;
@@ -234,6 +251,9 @@ input[type='checkbox'] {
 .inline-field select {
   width: auto;
 }
+.field :is(select, input, textarea) {
+  color: var(--text);
+}
 .check {
   display: flex;
   gap: 0.5rem;
@@ -307,6 +327,20 @@ input[type='checkbox'] {
 @media (hover: none) and (pointer: coarse) {
   .chips button {
     min-height: 44px;
+  }
+}
+@media (max-width: 380px) {
+  .chips[role='tablist'] {
+    font-size: 0.94rem;
+  }
+}
+@media (max-width: 520px) {
+  .chips[role='tablist'] {
+    gap: 0.35rem;
+  }
+  .chips[role='tablist'] button {
+    padding-inline: 0.5rem;
+    font-size: 0.85em;
   }
 }
 .chips button.on {
@@ -707,6 +741,12 @@ input[type='checkbox'] {
   flex: 1;
   min-width: 200px;
 }
+@media (max-width: 520px) {
+  .screen-title .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.05em;
+  }
+}
 .screen-title h1 {
   font-size: clamp(2.2rem, 5vw, 3.6rem);
   font-style: italic;
@@ -735,11 +775,6 @@ button.primary:disabled {
   color: #b3a8cc;
   box-shadow: none;
   opacity: 1;
-}
-@media (max-width: 860px), (max-height: 640px) {
-  .genre-chips {
-    display: none;
-  }
 }
 @media (hover: none) and (pointer: coarse) {
   .check input {

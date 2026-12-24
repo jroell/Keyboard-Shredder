@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { UsersRound } from 'lucide-react';
 import { useApp } from '../state/app-context';
 import { currentPlayer, listPlayers, switchPlayer } from '../state/store';
 
@@ -30,7 +31,8 @@ export default function PlayerSwitch({ open, onToggle }: { open: boolean; onTogg
   return (
     <div className="player-switch" ref={box}>
       <button ref={trigger} className="ghost" aria-expanded={open} onClick={() => onToggle(!open)}>
-        Switch player
+        <UsersRound aria-hidden="true" size={20} />
+        <span>Switch player</span>
       </button>
       {open && (
         <ul className="player-menu" aria-label="Players on this device">
@@ -40,8 +42,8 @@ export default function PlayerSwitch({ open, onToggle }: { open: boolean; onTogg
                 <span className="chip-level">{player.level}</span>
                 <strong>{player.name}</strong>
                 <em>
-                  {player.id === currentPlayer ? 'Playing now · ' : ''}
-                  {player.bestWpm ? `best ${player.bestWpm.toFixed(1)} WPM` : 'no typing yet'}
+                  {player.id === currentPlayer ? 'Playing now' : `Level ${player.level}`}
+                  {player.bestWpm ? ` · best ${player.bestWpm.toFixed(1)} WPM` : ''}
                 </em>
               </button>
             </li>

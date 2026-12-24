@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { duelPath } from '../../../shared/routes';
 import type { Difficulty } from '../../../shared/song';
+import { useApp } from '../../state/app-context';
 import { settingsStore, useCell } from '../../state/store';
 import GameScreen from '../stage/GameScreen';
 import DuelFinale from './DuelFinale';
@@ -10,6 +11,7 @@ import OnlineSetup from './OnlineSetup';
 import { useDuel } from './use-duel';
 
 export default function Online({ invite, initialCoop }: { invite: string; initialCoop: boolean }) {
+  const { songs } = useApp();
   const [nextPick, setNextPick] = useState('');
   const settings = useCell(settingsStore);
   const [coop, setCoop] = useState(initialCoop);
@@ -54,7 +56,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
         invite={invite}
         coop={coop}
         setCoop={setCoop}
-        songId={songId}
+        songId={songId || songs[0]?.id || ''}
         setSongId={setSongId}
         level={level}
         setLevel={setLevel}

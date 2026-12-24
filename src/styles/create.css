@@ -1,11 +1,13 @@
+.create-screen > .panel {
+  width: min(720px, 100%);
+  justify-self: center;
+}
 .composer {
   display: grid;
   gap: 0.9rem;
-  max-width: 720px;
 }
 .composer .chips button {
-  font-size: 0.8rem;
-  min-height: 34px;
+  font-size: 0.85rem;
 }
 .job {
   display: grid;

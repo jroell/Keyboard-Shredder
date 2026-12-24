@@ -95,6 +95,12 @@ export default function PartySetup() {
       onBack={() => app.back({ name: 'menu' })}
       className="party-screen"
     >
+      <p className="challenge-result lost touch-only" role="note">
+        Party mode needs a keyboard. Two players share one.{' '}
+        <button className="link" onClick={() => app.go({ name: 'online', invite: '', coop: false })}>
+          Play online
+        </button>
+      </p>
       <div className="party-modes" role="radiogroup" aria-label="Game type">
         <button
           role="radio"

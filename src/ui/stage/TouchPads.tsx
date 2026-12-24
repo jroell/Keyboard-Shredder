@@ -1,4 +1,5 @@
 import type { CSSProperties, RefObject } from 'react';
+import { Zap } from 'lucide-react';
 import { keyLabel } from '../../../shared/practice';
 import type { LaneLayout } from '../../game/render/types';
 
@@ -43,7 +44,7 @@ export default function TouchPads({ keys, layout, touch, onLane, onBoost }: Prop
         aria-label="Overdrive"
         onPointerDown={event => onBoost(event.timeStamp)}
       >
-        ⚡
+        <Zap aria-hidden="true" size={30} fill="currentColor" />
       </button>
     </>
   );

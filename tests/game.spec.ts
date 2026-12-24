@@ -1487,6 +1487,24 @@ test('Escape skips the welcome dialog, closes the Switch player list with focus 
   await expect(songs).toHaveAttribute('aria-activedescendant', (await active.getAttribute('id'))!);
 });
 
+test('On a phone 360 px wide, Switch player opens a list that stays on the screen and changes who is playing.', async ({
+  page,
+  game,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await seedPlayer(page, 'Bartholomew Longstringer');
+  await page.addInitScript(() => {
+    localStorage.setItem('ks:profiles', JSON.stringify(['p1']));
+    localStorage.setItem('ks:p1:save', JSON.stringify({ name: 'Mo', seenTutorial: true }));
+  });
+  await page.goto(`${game.url}/menu`);
+  await button(page, 'Switch player').click();
+  const players = page.getByRole('list', { name: 'Players on this device' });
+  await expect(players).toBeInViewport({ ratio: 1 });
+  await players.getByRole('button', { name: /Mo/ }).click();
+  await expect(page.getByText('Now playing as Mo.')).toBeVisible();
+});
+
 test('With reduced motion set in the system, the title keeps still and songs start in calm mode until the player turns it off in Settings.', async ({
   page,
   game,
@@ -1579,7 +1597,6 @@ test('An invite in the old form, on the front page address, still opens the game
 }) => {
   await openMenu(page, game.url, 'Host');
   await button(page, 'Play online').click();
-  await page.getByRole('combobox', { name: 'Track', exact: true }).selectOption('river-amp');
   await button(page, 'Create invite').click();
   const invite = new URL(await page.getByLabel('Invite link').inputValue());
   const context = await browser.newContext();

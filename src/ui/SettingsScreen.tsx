@@ -100,6 +100,7 @@ export default function SettingsScreen() {
   const [target, setTarget] = useState<Target>();
   const [status, setStatus] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const [erased, setErased] = useState(false);
   const update = (patch: Partial<Settings>) => settingsStore.set(previous => ({ ...previous, ...patch }));
 
   useEffect(() => {
@@ -315,7 +316,7 @@ export default function SettingsScreen() {
                 onClick={() => {
                   saveStore.set({ ...emptySave(), seenTutorial: true });
                   setConfirmReset(false);
-                  setStatus('Progress reset.');
+                  setErased(true);
                 }}
               >
                 Erase my progress
@@ -323,19 +324,31 @@ export default function SettingsScreen() {
               <button onClick={() => setConfirmReset(false)}>Keep it</button>
             </div>
           ) : (
-            <button onClick={() => setConfirmReset(true)}>Reset progress…</button>
+            <div className="button-row">
+              <button onClick={() => setConfirmReset(true)}>Reset progress…</button>
+              <button
+                onClick={() =>
+                  void app.launch(
+                    'river-amp',
+                    { mode: 'tutorial', difficulty: 'beginner', mods: [], tutorial: true },
+                    { name: 'settings' },
+                  )
+                }
+              >
+                Replay the warm-up
+              </button>
+            </div>
           )}
-          <button
-            onClick={() =>
-              void app.launch(
-                'river-amp',
-                { mode: 'tutorial', difficulty: 'beginner', mods: [], tutorial: true },
-                { name: 'settings' },
-              )
-            }
-          >
-            Replay the warm-up
-          </button>
+          <p role="status">{erased && 'Your progress on this device is erased.'}</p>
+        </section>
+        <section className="panel">
+          <h2>About</h2>
+          <p>Made by Jason Roell.</p>
+          <p className="about-links">
+            <a href="https://jasonroell.com">jasonroell.com</a>
+            <a href="https://github.com/jroell/Keyboard-Shredder">Source code</a>
+            <a href="https://github.com/jroell/Keyboard-Shredder/blob/main/catalog/CREDITS.md">Music credits</a>
+          </p>
         </section>
       </div>
     </Screen>

@@ -9,8 +9,10 @@
   justify-items: start;
   text-align: left;
   gap: 0.3rem;
+  justify-content: start;
+  align-content: center;
   padding: 1.2rem;
-  min-height: 130px;
+  min-height: 112px;
   background: var(--panel);
 }
 .party-modes button strong {

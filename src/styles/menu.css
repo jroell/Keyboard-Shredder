@@ -53,7 +53,17 @@
   font: inherit;
   letter-spacing: inherit;
 }
+@media (max-width: 520px) {
+  .brand {
+    font-size: 1.5rem;
+    line-height: 1.05;
+  }
+  .brand h1 {
+    width: min-content;
+  }
+}
 .brand svg {
+  flex: none;
   color: var(--hot);
 }
 .player-chip {
@@ -88,6 +98,20 @@
 @media (max-width: 860px) {
   .chip-text {
     min-width: 0;
+  }
+}
+.chip-text strong {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .chip-text strong {
+    max-width: 10ch;
+  }
+  .chip-text small {
+    display: none;
   }
 }
 .chip-text small {
@@ -128,7 +152,7 @@
 .menu-list button {
   justify-content: flex-start;
   border-radius: 12px;
-  border-color: transparent;
+  border: 0;
   background: transparent;
   min-height: 54px;
   padding: 0.3rem 1rem;
@@ -217,20 +241,43 @@
   align-items: center;
   position: relative;
 }
+.player-switch .ghost svg {
+  display: none;
+}
 @media (max-width: 520px) {
-  .menu-player .ghost {
-    display: none;
+  /* The words stay for screen readers. */
+  .player-switch .ghost {
+    position: relative;
+    width: 44px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .player-switch .ghost svg {
+    display: block;
+  }
+  .player-switch .ghost span {
+    position: absolute;
+    left: 100%;
+    white-space: nowrap;
   }
 }
 .player-switch {
   position: relative;
+}
+@media (max-width: 520px) {
+  /* The list lines up with the edge of the screen, not with the button. */
+  .player-switch {
+    position: static;
+  }
 }
 .player-menu {
   position: absolute;
   top: calc(100% + 0.4rem);
   right: 0;
   z-index: 20;
+  width: max-content;
   min-width: 260px;
+  max-width: min(330px, 100vw - 2rem);
   display: grid;
   gap: 0.25rem;
   padding: 0.5rem;
@@ -242,18 +289,33 @@
 .player-menu button {
   width: 100%;
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 0.6rem;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.7rem;
   align-items: center;
   min-height: 44px;
-  padding: 0.3rem 0.7rem;
+  padding: 0.5rem 0.7rem;
   border-radius: 10px;
   text-align: left;
 }
+.player-menu .chip-level {
+  grid-row: 1 / 3;
+}
+.player-menu button strong {
+  align-self: end;
+  overflow-wrap: anywhere;
+}
 .player-menu button em {
+  align-self: start;
   font-style: normal;
   font-size: 0.78rem;
   color: var(--muted);
+}
+/* The player whose turn it is now. */
+.player-menu button:disabled {
+  opacity: 1;
+  cursor: default;
+  border-color: #5cff9d66;
+  background: #5cff9d1f;
 }
 .player-menu .add-player {
   grid-template-columns: 1fr;

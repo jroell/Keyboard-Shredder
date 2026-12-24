@@ -495,6 +495,12 @@
   border-radius: 10px;
   font-size: 0.9rem;
 }
+@media (hover: none) and (pointer: coarse) {
+  .segments button,
+  .range-pick button {
+    min-height: 44px;
+  }
+}
 .segments button.on {
   background: var(--cyan);
   color: #06222a;
@@ -669,7 +675,6 @@
     border: 2px solid #7df9ff;
     background: #0d0818e0;
     color: #7df9ff;
-    font-size: 1.8rem;
   }
   .stage:not([data-typing]):not([data-players='2']) .stage-canvas {
     height: 80%;

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Music2 } from 'lucide-react';
 import type { Job } from '../../shared/song';
 import { useApp } from '../state/app-context';
 import { call } from '../lib/api';
@@ -14,9 +13,9 @@ const stageText = {
   charting: 'Finding guitar notes and chords…',
 };
 const IDEAS = [
-  'Sunny reggae with a bouncing guitar skank',
+  'Sunny reggae with a bouncing guitar',
   'Fast bluegrass flatpicking at 150 BPM',
-  'Dreamy lo-fi hip hop with a clean jazz guitar',
+  'Dreamy lo-fi with a clean jazz guitar',
   'Epic power metal with a soaring lead',
   'Disco funk with a wah guitar hook',
 ];
@@ -136,9 +135,6 @@ export default function CreateTrack() {
         </section>
       ) : (
         <form className="panel composer" onSubmit={event => void generate(event)}>
-          <h2>
-            <Music2 aria-hidden="true" /> Describe your music
-          </h2>
           <label htmlFor="prompt" className="field">
             Describe your music
             <textarea
@@ -159,8 +155,8 @@ export default function CreateTrack() {
           <label className="field">
             Length
             <select value={seconds} onChange={event => setSeconds(Number(event.target.value) as 30 | 90)}>
-              <option value={90}>Full track · 90s</option>
-              <option value={30}>Quick Play · 30s</option>
+              <option value={90}>Full track, 90 seconds</option>
+              <option value={30}>Short track, 30 seconds</option>
             </select>
           </label>
           <button className="primary big" disabled={!prompt.trim() || busy || generating}>

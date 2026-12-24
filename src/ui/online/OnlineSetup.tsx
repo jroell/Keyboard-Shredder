@@ -94,7 +94,6 @@ export default function OnlineSetup({
               <label className="field">
                 Track
                 <select value={songId} onChange={event => setSongId(event.target.value)}>
-                  <option value="">Choose a track</option>
                   {app.songs.map(song => (
                     <option key={song.id} value={song.id}>
                       {song.title}
@@ -121,10 +120,7 @@ export default function OnlineSetup({
               Create invite
             </button>
           </div>
-          <p className="muted">
-            {!coop && !songId ? 'Choose a track to create the invite. ' : ''}You get a link to share. The game starts
-            when both players press Ready.
-          </p>
+          <p className="muted">You get a link to share. The game starts when both players press Ready.</p>
         </>
       )}
       {invite && !error && <p role="status">Joining the game…</p>}

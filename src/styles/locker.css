@@ -15,7 +15,7 @@
   font: 800 1.8rem var(--display);
   text-transform: uppercase;
 }
-.level-banner span {
+.level-banner div span {
   color: var(--muted);
   font-size: 0.88rem;
 }
@@ -72,7 +72,9 @@
   border-radius: 12px;
   display: grid;
   justify-items: start;
+  justify-content: start;
   text-align: left;
+  align-content: center;
   gap: 0.2rem;
   padding: 0.7rem 0.9rem;
   min-height: 64px;

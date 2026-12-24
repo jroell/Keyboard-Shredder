@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Guitar } from 'lucide-react';
+import { ChevronDown, Guitar } from 'lucide-react';
 import { sfx } from '../game/sfx';
 import {
   active,
@@ -169,7 +169,10 @@ export default function GuitarSetup() {
         this screen the red fret only lights its test lamp. Use the Back button or Escape to leave.
       </p>
       <details>
-        <summary>Using a Guitar Hero Live guitar? Open this.</summary>
+        <summary>
+          Using a Guitar Hero Live guitar
+          <ChevronDown aria-hidden="true" size={18} />
+        </summary>
         <p>
           The six-button Guitar Hero Live guitar works through its USB dongle (PlayStation 3, Wii U or PlayStation 4
           version) in Chrome or Edge. The dongle only sends button presses after the game wakes it up.
