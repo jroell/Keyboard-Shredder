@@ -64,7 +64,7 @@ Open http://localhost:3000. The fixture studio generates an original, determinis
 
 For live generation, copy `.env.example` to `.env`. Add a server-side ElevenLabs key and enable Google and Email/Password sign-in for a Firebase project dedicated to the game. Enable the host under authorized domains and configure Firebase Admin Application Default Credentials. Run `npm run dev` locally or `npm run build && npm start` for the production build. Serve the studio over HTTPS outside localhost. The proxy must allow WebSocket upgrades on `/socket.io/`.
 
-Keep one app instance per `SONG_DATA_DIR` volume. The volume holds the SQLite job history, player profiles, duel results, and private audio and charts. Back it up to preserve the library. If the previous library lives in the same Firebase project, set `FIREBASE_LEGACY_DATABASE_ID` to list expired browser-local recordings and reuse their prompts. Confirm that the [ElevenLabs Music terms](https://elevenlabs.io/music-terms) for the account cover in-game generation and replay before launching a public pilot.
+Keep one app instance per `SONG_DATA_DIR` volume. The volume holds the SQLite job history, player profiles, duel results, and private audio and charts. Back it up to preserve the library. Confirm that the [ElevenLabs Music terms](https://elevenlabs.io/music-terms) for the account cover in-game generation and replay before launching a public pilot.
 
 ## Host the game
 

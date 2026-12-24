@@ -48,7 +48,7 @@ class ScreenBoundary extends Component<{ onMenu: () => void; children: ReactNode
   }
 }
 
-export type Config = { authEmulator?: string; firebase: FirebaseOptions | null; localTest: boolean; musicEnabled: boolean; legacyDatabaseId: string | null; guest?: boolean };
+export type Config = { authEmulator?: string; firebase: FirebaseOptions | null; localTest: boolean; musicEnabled: boolean; guest?: boolean };
 export type ScreenName = 'title' | 'menu' | 'songs' | 'tour' | 'academy' | 'party' | 'online' | 'locker' | 'settings' | 'create';
 export type Route =
   | { name: Exclude<ScreenName, 'online'> }

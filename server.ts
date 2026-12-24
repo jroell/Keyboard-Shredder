@@ -73,8 +73,7 @@ function scoreBoard(songId: string, difficulty: Difficulty, mods: ModId[]) {
 app.disable('x-powered-by');
 app.get('/healthz', (_request, response) => response.sendStatus(200));
 app.get('/api/config', (_request, response) => {
-  response.json({ firebase, localTest, guest: true, ...(authEmulator ? { authEmulator: 'http://' + authEmulator } : {}), musicEnabled: !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1',
-    legacyDatabaseId: process.env.FIREBASE_LEGACY_DATABASE_ID || null });
+  response.json({ firebase, localTest, guest: true, ...(authEmulator ? { authEmulator: 'http://' + authEmulator } : {}), musicEnabled: !!process.env.ELEVENLABS_API_KEY || process.env.FIXTURE_MUSIC === '1' });
 });
 
 app.use('/api', async (request, response, next) => {
