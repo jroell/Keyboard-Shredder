@@ -5,7 +5,13 @@ import { laneColors, saveStore, settingsStore, useCell } from '../state/store';
 import DemoHighway from './DemoHighway';
 import cover from '../assets/arcade-cover.webp';
 
-export default function Title({ ready, onStart }: { ready: boolean; onStart: () => void }) {
+type Props = {
+  /** False while a dialog is open in front of the title. */
+  active: boolean;
+  onStart: () => void;
+};
+
+export default function Title({ active, onStart }: Props) {
   const save = useCell(saveStore);
   const settings = useCell(settingsStore);
   const [leaving, setLeaving] = useState(false);
@@ -23,7 +29,7 @@ export default function Title({ ready, onStart }: { ready: boolean; onStart: () 
   );
 
   const begin = () => {
-    if (!ready || leaving) return;
+    if (!active || leaving) return;
     setLeaving(true);
     sfx.play('riff');
     leave.current = setTimeout(onStart, 420);
@@ -31,7 +37,7 @@ export default function Title({ ready, onStart }: { ready: boolean; onStart: () 
   // A screen change during the riff must not be undone by the pending start.
   useEffect(() => () => clearTimeout(leave.current), []);
   useEffect(() => {
-    if (!ready || leaving) return;
+    if (!active || leaving) return;
     const start = (event: Event) => {
       if (event instanceof KeyboardEvent && (event.metaKey || event.ctrlKey || event.altKey || event.code === 'Tab'))
         return;
@@ -44,7 +50,7 @@ export default function Title({ ready, onStart }: { ready: boolean; onStart: () 
       window.removeEventListener('pointerdown', start);
     };
     // oxlint-disable-next-line react/exhaustive-deps -- begin reads only what is listed.
-  }, [ready, leaving, onStart]);
+  }, [active, leaving, onStart]);
 
   return (
     <main
@@ -69,8 +75,8 @@ export default function Title({ ready, onStart }: { ready: boolean; onStart: () 
         </h1>
         <p className="title-tag">Shred 43 songs. Battle your friends. Type faster without noticing.</p>
       </div>
-      <button className="press-start" disabled={!ready} onClick={begin}>
-        {ready ? 'Press any key' : 'Plugging in…'}
+      <button className="press-start" disabled={!active} onClick={begin}>
+        Press any key
       </button>
       <footer className="title-foot">
         <span>1 or 2 players</span>

@@ -1396,6 +1396,15 @@ test('A standard guitar controller strums through the menu and hits every song n
   await expect(stat(page, 'Stray presses')).toHaveText('1');
 });
 
+test('The title screen opens the main menu while the server settings are still loading.', async ({ page, game }) => {
+  await seedPlayer(page);
+  await page.route('**/api/config', () => {});
+  await page.goto(game.url);
+  await enterMenu(page);
+  await button(page, 'Quick play').click();
+  await expect(songRow(page, 'River Amp')).toBeVisible();
+});
+
 test('A bad online invite shows why it failed and lets the guest start their own game.', async ({ page, game }) => {
   await seedPlayer(page);
   await page.goto(game.url + '/?duel=missing-room');

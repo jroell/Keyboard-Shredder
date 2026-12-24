@@ -1,6 +1,6 @@
 // What happens over the first few seconds of the results screen: the score counts up, then sounds and confetti.
 import { useEffect, useState, type RefObject } from 'react';
-import confetti from 'canvas-confetti';
+import { celebrate } from '../../lib/confetti';
 import { sfx } from '../../game/sfx';
 import type { RunResult } from '../../game/run';
 
@@ -60,17 +60,13 @@ export function useResultsSequence({ result, primary, stars, starSlots, before, 
       later(3300, () => {
         sfx.play('level-up');
         setXpShown(after);
-        if (!calm)
-          void confetti({ particleCount: 140, spread: 100, origin: { y: 0.65 }, disableForReducedMotion: true });
+        if (!calm) void celebrate({ particleCount: 140, spread: 100, origin: { y: 0.65 } });
       });
     }
     outcome.achievements.forEach((_, index) => later(3000 + index * 450, () => sfx.play('achievement')));
     if (outcome.unlocked.length) later(3700, () => sfx.play('unlock'));
     if (!failed && (summary.fullCombo || summary.stars >= 5) && !calm) {
-      later(
-        600,
-        () => void confetti({ particleCount: 90, spread: 80, origin: { y: 0.3 }, disableForReducedMotion: true }),
-      );
+      later(600, () => void celebrate({ particleCount: 90, spread: 80, origin: { y: 0.3 } }));
     }
     return () => timers.forEach(clearTimeout);
     // oxlint-disable-next-line react/exhaustive-deps -- The sequence plays once per result.

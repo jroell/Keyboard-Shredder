@@ -49,8 +49,11 @@ export default function MainMenu() {
       return false;
     }
   })();
-  const [index, setIndex] = useState(() =>
-    learner && TYPING_LESSONS.every(lesson => lessonStatus(lesson.id, lessonStore.get()) !== 'passed') ? 2 : 0,
+  // Kept by id, because Create a track joins the list once the server says music is on.
+  const [picked, setPicked] = useState(() =>
+    learner && TYPING_LESSONS.every(lesson => lessonStatus(lesson.id, lessonStore.get()) !== 'passed')
+      ? 'academy'
+      : 'songs',
   );
   const [switching, setSwitching] = useState(false);
   const [daily, setDaily] = useState<Daily>();
@@ -194,17 +197,19 @@ export default function MainMenu() {
     save.totals.bestWpm,
   ]);
 
+  const index = items.findIndex(item => item.id === picked);
+  const setIndex = (next: number) => setPicked(items[next].id);
   useMenuKeys({
     count: items.length,
     index,
     setIndex,
     enabled: !welcome && !switching,
-    onPick: picked => {
+    onPick: at => {
       sfx.play('ui-select');
-      items[picked].run();
+      items[at].run();
     },
   });
-  const current = items[Math.min(index, items.length - 1)];
+  const current = items[index];
 
   const finishWelcome = (tutorial: boolean) => (event?: FormEvent) => {
     event?.preventDefault();

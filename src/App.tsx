@@ -15,12 +15,12 @@ import { AppContext, type Route } from './state/app-context';
 import { launchParams } from './state/launch-params';
 import { saveStore, settingsStore, tourStore, useCell } from './state/store';
 import { useAccount } from './state/use-account';
-import GameScreen from './ui/stage/GameScreen';
 import Title from './ui/Title';
 import MainMenu from './ui/MainMenu';
 import ScreenBoundary from './ui/ScreenBoundary';
 
 const screens = {
+  play: () => import('./ui/stage/GameScreen'),
   songs: () => import('./ui/SongSelect'),
   tour: () => import('./ui/TourScreen'),
   academy: () => import('./ui/Academy'),
@@ -30,6 +30,7 @@ const screens = {
   settings: () => import('./ui/SettingsScreen'),
   create: () => import('./ui/CreateTrack'),
 };
+const GameScreen = lazy(screens.play);
 const SongSelect = lazy(screens.songs);
 const TourScreen = lazy(screens.tour);
 const Academy = lazy(screens.academy);
@@ -58,6 +59,21 @@ function readChallenge(): Challenge | null {
       },
     },
   };
+}
+
+function LoadingVeil({ text }: { text: string }) {
+  return (
+    <div className="loading-veil" role="status">
+      <div className="loading-amp">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+      </div>
+      <p>{text}</p>
+    </div>
+  );
 }
 
 export default function App() {
@@ -112,11 +128,17 @@ export default function App() {
 
   useMenuMusic(route.name, songs, settings.musicVolume);
 
-  const refreshSongs = useCallback(() => fetchSongs().then(setSongs), []);
+  const songRequest = useRef(0);
+  const refreshSongs = useCallback(async () => {
+    const request = ++songRequest.current;
+    const next = await fetchSongs();
+    if (request === songRequest.current) setSongs(next);
+  }, []);
+  // The starter songs are the same for everyone, so they load before we know whether someone is signed in.
+  const library = user?.uid ?? (config?.localTest ? 'test' : 'guest');
   useEffect(() => {
-    if (!ready) return;
     refreshSongs().catch(reason => setError(reason instanceof Error ? reason.message : 'Could not load the setlist.'));
-  }, [ready, user, refreshSongs]);
+  }, [library, refreshSongs]);
 
   const go = useCallback((next: Route) => {
     setError('');
@@ -133,7 +155,7 @@ export default function App() {
     setError('');
     stopPreview();
     try {
-      const recording = await loadRecording(call, `/songs/${songId}`);
+      const [recording] = await Promise.all([loadRecording(call, `/songs/${songId}`), screens.play()]);
       setRoute({ name: 'play', recording, setup, back });
     } catch (reason) {
       setError(
@@ -225,28 +247,30 @@ export default function App() {
   let view: ReactNode;
   if (route.name === 'play') {
     view = (
-      <GameScreen
-        key={`${route.recording.song.id}:${route.setup.set?.index ?? ''}:${route.setup.mode}:${route.setup.difficulty}:${route.setup.typing?.lesson?.id ?? ''}:${JSON.stringify(route.setup.practice ?? '')}`}
-        retune={setup => setRoute({ ...route, setup })}
-        recording={route.recording}
-        setup={route.setup}
-        onExit={() => go(route.back)}
-        next={next}
-        exitLabel={
-          route.back.name === 'tour'
-            ? 'Back to tour'
-            : route.back.name === 'party'
-              ? 'Change song or players'
-              : route.back.name === 'academy'
-                ? 'Back to academy'
-                : route.back.name === 'songs'
-                  ? 'Back to songs'
-                  : 'Back to menu'
-        }
-      />
+      <Suspense fallback={<LoadingVeil text="Tuning up…" />}>
+        <GameScreen
+          key={`${route.recording.song.id}:${route.setup.set?.index ?? ''}:${route.setup.mode}:${route.setup.difficulty}:${route.setup.typing?.lesson?.id ?? ''}:${JSON.stringify(route.setup.practice ?? '')}`}
+          retune={setup => setRoute({ ...route, setup })}
+          recording={route.recording}
+          setup={route.setup}
+          onExit={() => go(route.back)}
+          next={next}
+          exitLabel={
+            route.back.name === 'tour'
+              ? 'Back to tour'
+              : route.back.name === 'party'
+                ? 'Change song or players'
+                : route.back.name === 'academy'
+                  ? 'Back to academy'
+                  : route.back.name === 'songs'
+                    ? 'Back to songs'
+                    : 'Back to menu'
+          }
+        />
+      </Suspense>
     );
   } else if (route.name === 'title') {
-    view = <Title ready={ready && !notice} onStart={() => go({ name: 'menu' })} />;
+    view = <Title active={!notice} onStart={() => go({ name: 'menu' })} />;
   } else if (route.name === 'menu') {
     view = <MainMenu />;
   } else {
@@ -291,18 +315,7 @@ export default function App() {
     <AppContext.Provider value={api}>
       <div className="app" data-route={route.name} data-level={save.xp > 0 ? 'known' : 'new'}>
         {view}
-        {loading && (
-          <div className="loading-veil" role="status">
-            <div className="loading-amp">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
-            <p>{loading}</p>
-          </div>
-        )}
+        {loading && <LoadingVeil text={loading} />}
         {notice && (
           <div className="modal-veil">
             <section className="modal" role="alertdialog" aria-labelledby="notice-title">
