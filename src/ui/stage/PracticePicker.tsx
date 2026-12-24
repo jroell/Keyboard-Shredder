@@ -68,9 +68,8 @@ export default function PracticePicker({ chart, names, setup, retune, players, l
                 });
               }}
             >
-              <span className="visually-hidden">Section </span>
-              {index + 1}
-              <span className="visually-hidden">, </span>
+              <span className="visually-hidden">{`Section ${index + 1}, `}</span>
+              <span aria-hidden="true">{index + 1}</span>
               <small>{names[index]}</small>
             </button>
           );
