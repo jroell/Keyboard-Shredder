@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type RefObject } from 'react';
 import type { RunSetup } from '../../game/run';
 import type { GameSession, Match, PlayerSetup } from '../../game/session';
 import { looksLikeGuitar, padFocus, padName, PadReader, pads } from '../../game/gamepad';
-import type { StageRenderer } from '../../game/renderer';
+import type { StageRenderer } from '../../game/render/stage';
 import type { TypingChart } from '../../../shared/typing';
 import { settingsStore } from '../../state/store';
 

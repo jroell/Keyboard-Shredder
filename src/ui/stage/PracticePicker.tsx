@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { keyLabel } from '../../../shared/practice';
 import type { Chart } from '../../../shared/song';
-import type { LaneLayout } from '../../game/renderer';
+import type { LaneLayout } from '../../game/render/types';
 import { SECTIONS, type RunSetup } from '../../game/run';
 import type { PlayerSetup } from '../../game/session';
 import { fineClock } from './labels';

@@ -44,7 +44,7 @@ Progress saves in the browser, including level, stars, unlocks, typing history a
 ## How it is built
 
 - React 19 and TypeScript, built with Vite.
-- The neck is drawn on a canvas in `src/game/renderer.ts`.
+- The neck is drawn on a canvas in `src/game/render/`.
 - Game rules for browser and server live in `shared/`.
 - The Express and Socket.IO server in `server.ts` and `backend/` uses SQLite files on the data volume.
 - `npm run dev:fixture` starts a local server at http://localhost:3000 with test sign-in and a fake music generator.

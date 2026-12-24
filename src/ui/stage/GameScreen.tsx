@@ -4,7 +4,7 @@ import { canFail } from '../../../shared/difficulty';
 import { playbackRate } from '../../../shared/modifiers';
 import { sectionNames } from '../../../shared/sections';
 import { ALL_TYPING_KEYS, baseKey, buildTypingChart } from '../../../shared/typing';
-import type { StageRenderer } from '../../game/renderer';
+import type { StageRenderer } from '../../game/render/stage';
 import type { RunResult, RunSetup } from '../../game/run';
 import { GameSession, type Match, type SessionEvent, type SessionState } from '../../game/session';
 import { sfx } from '../../game/sfx';

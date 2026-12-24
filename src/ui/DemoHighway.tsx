@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import type { Chart, SongEvent } from '../../shared/song';
 import { Scoring } from '../../shared/scoring';
-import { Highway, StageRenderer, type HighwayLook } from '../game/renderer';
+import { Highway } from '../game/render/highway';
+import type { HighwayLook } from '../game/render/types';
+import { StageRenderer } from '../game/render/stage';
 import { botStep, newBot } from '../game/session';
 import { laneLayout } from '../game/layouts';
 import { DEFAULT_KEYS } from '../../shared/scoring';

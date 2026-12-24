@@ -1,7 +1,7 @@
 import { keyLabel } from '../../shared/practice';
 import { keyInfo, type Finger } from '../../shared/typing';
 import { FINGER_COLORS } from './themes';
-import type { LaneLayout } from './renderer';
+import type { LaneLayout } from './render/types';
 
 const FRETS = ['G', 'R', 'Y', 'B', 'O'];
 

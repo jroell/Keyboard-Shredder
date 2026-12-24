@@ -3,7 +3,7 @@ import { canFail, difficultyNames } from '../../../shared/difficulty';
 import { keyLabel } from '../../../shared/practice';
 import type { Chart, Song } from '../../../shared/song';
 import { pads } from '../../game/gamepad';
-import type { LaneLayout } from '../../game/renderer';
+import type { LaneLayout } from '../../game/render/types';
 import type { RunSetup } from '../../game/run';
 import type { Match, PlayerSetup, SessionState } from '../../game/session';
 import { settingsStore, type Settings } from '../../state/store';

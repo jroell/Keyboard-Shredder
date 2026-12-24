@@ -1,6 +1,6 @@
 import type { CSSProperties, RefObject } from 'react';
 import { keyLabel } from '../../../shared/practice';
-import type { LaneLayout } from '../../game/renderer';
+import type { LaneLayout } from '../../game/render/types';
 
 type Props = {
   keys: string[];

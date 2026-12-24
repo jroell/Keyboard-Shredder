@@ -4,7 +4,7 @@ import { applyMods, windowFor } from '../../../shared/modifiers';
 import type { Chart, Difficulty } from '../../../shared/song';
 import type { TypingChart } from '../../../shared/typing';
 import { laneLayout, typingLayout } from '../../game/layouts';
-import type { LaneLayout } from '../../game/renderer';
+import type { LaneLayout } from '../../game/render/types';
 import { TYPING_WINDOWS, type RunSetup } from '../../game/run';
 import type { PlayerSetup } from '../../game/session';
 import { laneColors, type Settings } from '../../state/store';
