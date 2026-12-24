@@ -52,7 +52,7 @@ Progress saves in the browser, including level, stars, unlocks, typing history a
 
 ## Play locally
 
-Install Node 22 using the version in `.nvmrc`, FFmpeg (with MP3 encoding support), and [uv](https://docs.astral.sh/uv/). The analysis lockfile supports macOS on Apple silicon and Linux x86-64.
+Install Node 26 using the version in `.nvmrc`, FFmpeg (with MP3 encoding support), and [uv](https://docs.astral.sh/uv/). The analysis lockfile supports macOS on Apple silicon and Linux x86-64.
 
 ```sh
 npm ci
