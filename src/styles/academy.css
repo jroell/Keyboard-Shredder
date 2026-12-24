@@ -1,0 +1,141 @@
+.academy-top {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+@media (max-width: 480px) {
+  .academy-top {
+    grid-template-columns: 1fr;
+  }
+}
+.academy-next h2 {
+  font-size: 2.2rem;
+  font-style: italic;
+}
+.academy-next {
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+  background: linear-gradient(120deg, #35e7ff26, var(--panel));
+  border-color: #35e7ff55;
+}
+.lesson-keys {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.lesson-keys kbd {
+  font-size: 1.3rem;
+  min-width: 2.1em;
+  height: 2.1em;
+  text-transform: uppercase;
+}
+.stat-row {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+.stat-row div {
+  display: grid;
+}
+.stat-row strong {
+  font: 800 2.6rem/1 var(--display);
+  color: var(--cyan);
+}
+.stat-row span {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-weight: 700;
+}
+.sparkline {
+  width: 100%;
+  height: 70px;
+  margin-top: 0.8rem;
+}
+.sparkline polyline {
+  stroke: var(--cyan);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px var(--cyan));
+}
+.academy-keys {
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+}
+.academy-keys .kb {
+  justify-self: center;
+}
+.unit h2 {
+  font-size: 1.5rem;
+  margin-bottom: 0.6rem;
+  color: var(--muted);
+}
+.lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.6rem;
+}
+.lesson {
+  width: 100%;
+  border-radius: 14px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-rows: auto auto;
+  column-gap: 0.7rem;
+  text-align: left;
+  justify-items: start;
+  padding: 0.7rem 0.9rem;
+  min-height: 64px;
+  background: #150e24cc;
+}
+.lesson-state {
+  grid-row: 1 / 3;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff14;
+}
+.lesson strong {
+  font: 800 1.25rem var(--display);
+  text-transform: uppercase;
+}
+.lesson small {
+  color: var(--muted);
+  grid-column: 2;
+  font-weight: 500;
+}
+.lesson-stars {
+  grid-row: 1 / 3;
+  grid-column: 3;
+  display: flex;
+  color: #ffffff30;
+  align-self: center;
+}
+.lesson-stars svg.on {
+  color: var(--gold);
+  fill: var(--gold);
+}
+.lesson.passed .lesson-state {
+  background: #5cff9d33;
+  color: var(--green);
+}
+.lesson.open {
+  border-color: var(--cyan);
+  box-shadow:
+    0 0 0 1px #35e7ff55,
+    0 6px 20px #35e7ff22;
+}
+.lesson.open .lesson-state {
+  background: var(--cyan);
+  color: #06222a;
+}
+.lesson-keys span {
+  align-self: center;
+  color: var(--muted);
+  font-weight: 600;
+}

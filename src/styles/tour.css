@@ -1,0 +1,181 @@
+.tour-progress {
+  height: 8px;
+  border-radius: 9px;
+  background: #ffffff1c;
+  overflow: hidden;
+}
+.tour-progress i {
+  display: block;
+  height: 100%;
+  background: var(--grad);
+}
+.tour-next {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 1.4rem;
+  border-radius: 18px;
+  background: linear-gradient(100deg, #ff2d7533, #171027e6);
+  border: 1px solid #ff2d7566;
+}
+.tour-next h2 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-style: italic;
+  margin: 0.2rem 0 0.4rem;
+}
+.tour-next p:not(.eyebrow) {
+  color: var(--muted);
+  max-width: 52ch;
+}
+.venues {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 1rem;
+}
+.venue {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+}
+.venue.locked {
+  opacity: 0.55;
+  filter: saturate(0.3);
+}
+.venue.done {
+  border-color: #5cff9d66;
+}
+.venue-art {
+  min-height: 120px;
+  background: center / cover #22173a;
+  position: relative;
+  display: flex;
+  align-items: end;
+  padding: 0.8rem 1rem;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.venue-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #171027f2);
+}
+.venue-art > * {
+  position: relative;
+}
+.venue-art h3 {
+  font-size: 1.55rem;
+  flex: 1 1 60%;
+  min-width: 0;
+}
+.venue-stop {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--grad);
+  color: #160611;
+  font: 800 1.1rem var(--display);
+}
+.venue-state {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+.venue.done .venue-state {
+  color: var(--green);
+}
+.venue-scene {
+  padding: 0.8rem 1rem 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.venue-tracks {
+  padding: 0.8rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.venue-tracks button {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 10px;
+  min-height: 44px;
+  background: #ffffff0a;
+  border-color: transparent;
+  font-weight: 600;
+}
+.venue-tracks button span:first-of-type {
+  flex: 1;
+  text-align: left;
+}
+.venue-tracks button.current {
+  border-color: var(--pink);
+  background: #ff2d7526;
+}
+.venue-set {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0 0.8rem 0.8rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+  flex-wrap: wrap;
+}
+.venue-set button {
+  min-height: 40px;
+  font-size: 0.88rem;
+  padding: 0.3rem 0.9rem;
+  white-space: nowrap;
+  flex: none;
+}
+.venue-set .gold {
+  color: var(--gold);
+  font-weight: 700;
+}
+.venue-set .platinum {
+  color: #dfe9ff;
+  text-shadow: 0 0 10px #cfe0ff88;
+}
+.venue-tracks small {
+  color: var(--muted);
+}
+.venue-set-note {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.record-badge {
+  margin-left: 0.6rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  font: 700 0.68rem var(--body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  color: #1a1005;
+  background: var(--gold);
+}
+.record-badge.platinum {
+  background: #dfe9ff;
+  box-shadow: 0 0 10px #cfe0ffaa;
+}
+.venue-art .record-badge {
+  margin-left: 0;
+}
+.venue-set > span,
+.venue-set-note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

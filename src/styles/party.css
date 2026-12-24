@@ -1,0 +1,300 @@
+.party-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+}
+.party-modes button {
+  border-radius: 18px;
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  gap: 0.3rem;
+  padding: 1.2rem;
+  min-height: 130px;
+  background: var(--panel);
+}
+.party-modes button strong {
+  font: 800 italic 2rem var(--display);
+  text-transform: uppercase;
+}
+.party-modes button span {
+  color: var(--muted);
+  font-weight: 400;
+}
+.party-modes button.on {
+  border-color: var(--pink);
+  background: linear-gradient(120deg, #ff2d7540, var(--panel));
+  box-shadow: 0 8px 30px #ff2d7533;
+}
+.party-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  align-items: stretch;
+}
+.party-players .panel {
+  display: grid;
+  gap: 0.8rem;
+  align-content: start;
+}
+.party-players .ready-keys {
+  justify-content: flex-start;
+}
+.party-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1rem;
+}
+.party-results > div {
+  text-align: center;
+  padding: 1.2rem;
+  border-radius: 16px;
+  background: #ffffff0d;
+  border: 1px solid var(--edge);
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+}
+.party-results > div.winner {
+  border-color: var(--gold);
+  background: #ffd93b1f;
+  box-shadow: 0 0 34px #ffd93b33;
+}
+.party-results .winner svg {
+  color: var(--gold);
+  width: 34px;
+  height: 34px;
+  animation: rise 0.5s both;
+}
+.party-results h2 {
+  font-size: 1.6rem;
+}
+.party-results strong {
+  font: 800 3rem/1 var(--display);
+}
+.party-results p {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.party-results .team-total {
+  grid-column: 1 / -1;
+  border-color: var(--cyan);
+}
+.duel-finale {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  text-align: center;
+}
+.duel-finale .party-results {
+  width: 100%;
+}
+.player-card {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.player-card svg {
+  color: var(--hot);
+}
+.duel-badge {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--gold);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.online-stage {
+  position: fixed;
+  inset: 0;
+}
+@media (max-width: 720px) {
+  .online-stage {
+    overflow: auto;
+  }
+}
+.duel-scoreboard {
+  position: fixed;
+  top: 76px;
+  left: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1rem;
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  /* Small screens: the two player cards stay visible in a slim row above the lobby or stage, never under it. */
+  .duel-scoreboard {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 12;
+    padding: 0.25rem 0.4rem;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+  }
+}
+.duel-player {
+  background: #0d0818e0;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  padding: 0.6rem 0.9rem;
+  min-width: 170px;
+  display: grid;
+  gap: 0.1rem;
+  font-size: 0.85rem;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .duel-player {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.72rem;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 0.4rem;
+    background: #0d0818f2;
+  }
+}
+.duel-player[data-you] {
+  border-color: var(--pink);
+}
+.duel-player > strong {
+  font: 800 1.6rem var(--display);
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .duel-player > strong {
+    font-size: 1rem;
+    text-align: right;
+  }
+}
+.duel-player p {
+  color: var(--muted);
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .duel-player p {
+    grid-column: 1 / -1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+.duel-frets {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+.duel-frets i {
+  width: 18px;
+  height: 8px;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.duel-frets i.active {
+  opacity: 1;
+  box-shadow: 0 0 8px currentColor;
+}
+.duel-frets i.missed {
+  background: var(--red);
+  opacity: 1;
+}
+.team-target {
+  flex-basis: 100%;
+  text-align: center;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+}
+.team-target progress {
+  width: min(420px, 80vw);
+  accent-color: var(--green);
+}
+.duel-invite {
+  display: grid;
+  gap: 0.5rem;
+  text-align: left;
+  width: 100%;
+}
+.party-players input {
+  min-height: 44px;
+  height: 44px;
+}
+.seat-note {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+@media (max-width: 720px), (max-height: 520px) {
+  .duel-player .player-card svg {
+    width: 18px;
+    height: 18px;
+  }
+  .duel-player .player-card strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .duel-player .duel-frets {
+    display: none;
+  }
+}
+/* The team meter belongs to play. In the lobby the ready card states the target, so the meter cannot cross the song title. */
+.duel-lobby .team-target {
+  display: none;
+}
+.next-song {
+  margin-top: 0.6rem;
+}
+.party-results .goal {
+  color: var(--gold);
+  font-size: 0.82rem;
+}
+.try-row {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+.try-row span {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  color: var(--muted);
+}
+.try-row span[data-done] {
+  border-color: var(--green);
+  color: var(--green);
+}
+@media (max-width: 720px), (max-height: 520px) {
+  /* Phone duel during play: one slim line per player, so incoming notes at the top of the neck stay visible. */
+  .duel-playing .duel-player {
+    grid-template-columns: 1fr auto;
+    padding: 0.15rem 0.45rem;
+    background: #0d0818b8;
+  }
+  .duel-playing .duel-player p {
+    display: none;
+  }
+  .duel-playing .duel-player > strong {
+    font-size: 0.9rem;
+  }
+  .duel-playing .duel-player .player-card svg {
+    display: none;
+  }
+}
+.duel-finale .goal {
+  color: var(--gold);
+}
+.party-results .crown-space {
+  display: block;
+  height: 24px;
+}
+.party-results svg {
+  height: 24px;
+}

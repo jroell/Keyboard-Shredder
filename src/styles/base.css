@@ -1,31 +1,3 @@
-@font-face {
-  font-family: 'Barlow Condensed';
-  src: url('../assets/barlow-condensed-800.woff2') format('woff2');
-  font-weight: 800;
-  font-style: normal;
-  font-display: swap;
-}
-
-:root {
-  color-scheme: dark;
-  --bg: #0b0714;
-  --panel: #171027e6;
-  --panel-solid: #171027;
-  --edge: #ffffff1f;
-  --text: #f6f1ff;
-  --muted: #b3a8cc;
-  --hot: #ff7a18;
-  --pink: #ff2d75;
-  --cyan: #35e7ff;
-  --gold: #ffd93b;
-  --green: #5cff9d;
-  --red: #ff5a5a;
-  --display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
-  --body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --grad: linear-gradient(100deg, var(--hot), var(--pink));
-  --radius: 14px;
-}
-
 * {
   box-sizing: border-box;
 }
@@ -74,7 +46,6 @@ a {
   position: relative;
   isolation: isolate;
 }
-
 button,
 select,
 input,
@@ -167,7 +138,6 @@ button.icon-button {
   width: 44px;
   padding: 0;
 }
-
 kbd {
   display: inline-grid;
   place-items: center;
@@ -209,10 +179,21 @@ input[type='range'] {
   accent-color: var(--pink);
   min-height: 28px;
 }
+@media (hover: none) and (pointer: coarse) {
+  input[type='range'] {
+    min-height: 44px;
+  }
+}
 input[type='checkbox'] {
   width: 20px;
   height: 20px;
   accent-color: var(--pink);
+}
+@media (hover: none) and (pointer: coarse) {
+  input[type='checkbox'] {
+    width: 26px;
+    height: 26px;
+  }
 }
 .field {
   display: grid;
@@ -242,9 +223,10 @@ input[type='checkbox'] {
 }
 .check {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   align-items: center;
   min-height: 44px;
+  font-size: 0.9rem;
 }
 .form-row {
   display: flex;
@@ -255,7 +237,6 @@ input[type='checkbox'] {
 .form-row .field {
   flex: 1 1 200px;
 }
-
 .eyebrow {
   font: 700 0.78rem var(--body);
   letter-spacing: 0.14em;
@@ -300,7 +281,6 @@ input[type='checkbox'] {
 .panel .field + .check {
   margin-top: 0.7rem;
 }
-
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -311,12 +291,16 @@ input[type='checkbox'] {
   padding: 0.3rem 0.9rem;
   font-size: 0.9rem;
 }
+@media (hover: none) and (pointer: coarse) {
+  .chips button {
+    min-height: 44px;
+  }
+}
 .chips button.on {
   background: var(--text);
   color: #130a20;
   border-color: transparent;
 }
-
 .stars {
   display: inline-flex;
   gap: 1px;
@@ -331,7 +315,6 @@ input[type='checkbox'] {
   fill: #fff3b0;
   filter: drop-shadow(0 0 4px var(--gold));
 }
-
 .grade {
   font: 800 italic 6rem/1 var(--display);
   color: var(--gold);
@@ -365,7 +348,6 @@ input[type='checkbox'] {
 [data-grade='F'] {
   color: #ff5a5a;
 }
-
 .mini-board {
   display: grid;
   gap: 0.25rem;
@@ -396,7 +378,6 @@ input[type='checkbox'] {
   background: #ff2d7533;
   outline: 1px solid var(--pink);
 }
-
 .toast {
   position: fixed;
   left: 50%;
@@ -441,6 +422,14 @@ input[type='checkbox'] {
   background: var(--grad);
   animation: eq 0.7s ease-in-out infinite alternate;
 }
+@keyframes eq {
+  from {
+    height: 18%;
+  }
+  to {
+    height: 100%;
+  }
+}
 .loading-amp i:nth-child(2) {
   animation-delay: -0.5s;
 }
@@ -453,20 +442,11 @@ input[type='checkbox'] {
 .loading-amp i:nth-child(5) {
   animation-delay: -0.35s;
 }
-@keyframes eq {
-  from {
-    height: 18%;
-  }
-  to {
-    height: 100%;
-  }
-}
 .loading-line {
   padding: 3rem;
   text-align: center;
   color: var(--muted);
 }
-
 .modal-veil {
   position: fixed;
   inset: 0;
@@ -490,6 +470,12 @@ input[type='checkbox'] {
     0 0 0 1px #ff2d7540;
   animation: rise 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 }
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.96);
+  }
+}
 .modal h2 {
   font-size: 2.2rem;
 }
@@ -499,29 +485,22 @@ input[type='checkbox'] {
   gap: 0.75rem;
   align-items: center;
 }
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px) scale(0.96);
-  }
-}
-
 .keyboard-only {
   display: inline;
-}
-.touch-only {
-  display: none;
 }
 @media (hover: none) and (pointer: coarse) {
   .keyboard-only {
     display: none;
   }
+}
+.touch-only {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
   .touch-only {
     display: inline;
   }
 }
-
-/* Finger guide keyboard */
 .kb {
   display: grid;
   gap: 5px;
@@ -559,15 +538,15 @@ input[type='checkbox'] {
 .kb span.good {
   animation: key-good 0.25s;
 }
-.kb span.bad {
-  animation: key-bad 0.35s;
-}
 @keyframes key-good {
   30% {
     transform: translateY(2px);
     background: #fff;
     color: #000;
   }
+}
+.kb span.bad {
+  animation: key-bad 0.35s;
 }
 @keyframes key-bad {
   30% {
@@ -602,17 +581,34 @@ input[type='checkbox'] {
   height: 28px;
   font-size: 0.72rem;
 }
+@media (max-width: 480px) {
+  .kb-compact span {
+    width: 22px;
+    height: 26px;
+    font-size: 0.62rem;
+  }
+}
 .kb-compact .kb-row {
   gap: 4px;
   margin-left: calc(var(--indent, 0) * 11px);
 }
+@media (max-width: 480px) {
+  .kb-compact .kb-row {
+    gap: 3px;
+    margin-left: calc(var(--indent, 0) * 7px);
+  }
+}
 .kb-compact .kb-space span {
   width: 170px;
+}
+@media (max-width: 480px) {
+  .kb-compact .kb-space span {
+    width: 130px;
+  }
 }
 .kb-heat span {
   background: color-mix(in srgb, var(--finger) 55%, #120b1e);
 }
-
 .ready-keys {
   display: flex;
   gap: 0.5rem;
@@ -628,7 +624,6 @@ input[type='checkbox'] {
   background: color-mix(in srgb, var(--lane) 16%, #0d0818);
   box-shadow: 0 0 14px color-mix(in srgb, var(--lane) 45%, transparent);
 }
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -638,7 +633,6 @@ input[type='checkbox'] {
     transition-duration: 0.01ms !important;
   }
 }
-
 .ready-keys kbd.lit {
   background: var(--lane);
   color: #0d0818;
@@ -648,50 +642,126 @@ input[type='checkbox'] {
 .ready-keys kbd.unused {
   opacity: 0.28;
 }
-
-@media (hover: none) and (pointer: coarse) {
-  .chips button,
-  .mods button,
-  .segments button {
-    min-height: 44px;
-  }
-  input[type='range'] {
-    min-height: 44px;
-  }
-  input[type='checkbox'] {
-    width: 26px;
-    height: 26px;
-  }
-}
 .notice {
   display: grid;
   gap: 0.8rem;
   justify-items: start;
   max-width: 560px;
 }
-
 .toast.error {
   background: #2a0d14;
   border-color: var(--red);
 }
-.home-position kbd small {
+.xp-bar {
   display: block;
-  font-size: 0.5rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: lowercase;
-  opacity: 0.85;
+  height: 5px;
+  border-radius: 9px;
+  background: #ffffff20;
+  margin-top: 4px;
+  overflow: hidden;
 }
-.home-hands {
-  display: flex;
-  justify-content: space-around;
-  font-size: 0.75rem;
-  color: var(--muted);
+.xp-bar b,
+.xp-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--green));
+  border-radius: 9px;
+  transition: width 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.check {
+.screen {
+  min-height: 100vh;
+  padding: clamp(1rem, 3vw, 2.2rem);
+  max-width: 1320px;
+  margin: 0 auto;
+  display: grid;
+  gap: 1.2rem;
+  align-content: start;
+  position: relative;
+}
+.screen::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(ellipse at 15% 0%, #3a1140 0%, #130a22 45%, #0b0714 100%);
+}
+.screen-head {
   display: flex;
-  gap: 0.5rem;
   align-items: center;
-  min-height: 44px;
-  font-size: 0.9rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.screen-title {
+  flex: 1;
+  min-width: 200px;
+}
+.screen-title h1 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  font-style: italic;
+}
+.screen-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+.confirm p {
+  flex-basis: 100%;
+}
+.notice-screen {
+  place-content: center;
+  min-height: 100vh;
+}
+button.primary:disabled {
+  background: #3a3350;
+  color: #b3a8cc;
+  box-shadow: none;
+  opacity: 1;
+}
+@media (max-width: 860px), (max-height: 640px) {
+  .genre-chips {
+    display: none;
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .check input {
+    width: 30px;
+    height: 30px;
+    flex: none;
+  }
+}
+.players {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.7rem 0;
+}
+.players li {
+  display: flex;
+  gap: 0.7rem;
+  align-items: center;
+  padding: 0.4rem 0.6rem;
+  border-radius: 12px;
+  background: #ffffff0a;
+}
+.players li.on {
+  outline: 1px solid var(--green);
+}
+.players strong {
+  flex: 1;
+}
+.players em {
+  font-style: normal;
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.players button {
+  margin-top: 0;
+  min-height: 38px;
 }
