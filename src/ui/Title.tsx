@@ -31,6 +31,7 @@ export default function Title({ ready, onStart }: { ready: boolean; onStart: () 
     window.addEventListener('keydown', start);
     window.addEventListener('pointerdown', start);
     return () => { window.removeEventListener('keydown', start); window.removeEventListener('pointerdown', start); };
+  // oxlint-disable-next-line react/exhaustive-deps -- begin reads only what is listed.
   }, [ready, leaving, onStart]);
 
   return <main className="title-screen" data-leaving={leaving ? 'true' : undefined} style={{ '--cover': `url("${cover}")` } as React.CSSProperties}>

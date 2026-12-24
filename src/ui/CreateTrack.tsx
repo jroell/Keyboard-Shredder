@@ -48,7 +48,7 @@ export default function CreateTrack() {
     };
     timer = setTimeout(poll, 500);
     return () => { active = false; clearTimeout(timer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- Poll again only for a new job or when it finishes.
   }, [job?.id, job?.stage === 'ready' || job?.stage === 'failed']);
 
   const generate = async (event: FormEvent) => {

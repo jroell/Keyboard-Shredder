@@ -119,7 +119,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
   const { song, chart } = recording;
   // A parent may pass an equal setup in a new object on every render. The session must not restart for that.
   const setupKey = JSON.stringify(latestSetup);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react/exhaustive-deps -- The key is the setup by value.
   const setup = useMemo(() => latestSetup, [setupKey]);
   const settings = useCell(settingsStore);
   const save = useCell(saveStore);
@@ -149,7 +149,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
   const opponentBoost = useRef(opponentBoostUntil);
   opponentBoost.current = opponentBoostUntil;
   const touch = useRef(new Map<number, number>());
-  const bot = useMemo(botSkill, []);
+  const bot = useMemo(() => botSkill(), []);
   const artwork = stageArt(song.id);
 
   const typing = useMemo(() => setup.typing
@@ -176,7 +176,8 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
 
   const guitarName = useGuitarName();
   // With one guitar it takes player 2; with two, both seats.
-  const guitarSeats = !guitarName ? [] : !setup.party ? (pads().some(looksLikeGuitar) ? [0] : []) : pads().length > 1 ? [0, 1] : [1];
+  const seatList = (!guitarName ? [] : !setup.party ? (pads().some(looksLikeGuitar) ? [0] : []) : pads().length > 1 ? [0, 1] : [1]).join();
+  const guitarSeats = useMemo(() => seatList.split(',').filter(Boolean).map(Number), [seatList]);
   const layouts = useMemo<LaneLayout[]>(() => players.map((player, index) => typing
     ? typingLayout(player.keys)
     : (() => {
@@ -185,7 +186,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
       const used = new Set(player.events.flatMap(event => event.lanes));
       return { ...layout, targets: layout.targets.map((target, lane) => used.has(lane) ? target : { ...target, unused: true }) };
     })()),
-  [players, typing, settings, setup.party, guitarSeats.join()]);
+  [players, typing, settings, setup.party, setup.difficulty, setup.tutorial, guitarSeats]);
 
   const session = useRef<GameSession>(null);
   const renderer = useRef<StageRenderer>(null);
@@ -213,13 +214,14 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
     shown.current = players.map(() => 0);
     typingState.current = { index: 0, word: -1 };
     boostWasOn.current = players.map(() => false);
+    // oxlint-disable-next-line react/set-state-in-effect -- A new session starts the screen over.
     setState('ready');
     setResult(undefined);
     setCount(null);
     setTip(-1);
     return () => { current.dispose(); sfx.stopCrowd(); };
     // Settings that change mid-run are applied without rebuilding the session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- Settings changed mid-run apply without a rebuild.
   }, [chart, recording, players, setup]);
 
   useEffect(() => { session.current?.setMusicVolume(settings.musicVolume); }, [settings.musicVolume]);
@@ -379,7 +381,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
       if (window.__shredder === handle) delete window.__shredder;
       cancelAnimationFrame(frame); observer.disconnect(); renderer.current = null; padFocus.playing = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- Only these rebuild the renderer.
   }, [players, layouts, chart, save.equipped.highway, save.equipped.gem, save.equipped.fx, settings.speed, settings.calm, setup, typing]);
 
   const finish = useCallback((failed: boolean) => {
@@ -664,7 +666,7 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
       window.removeEventListener('blur', blur);
       document.removeEventListener('visibilitychange', visibility);
     };
-  }, [result, start, onExit, pauseItems, pauseIndex]);
+  }, [result, start, onExit, pauseItems, pauseIndex, setup.party]);
 
   const guitar = guitarName;
   const usedLanes = useMemo(() => new Set(players[0].events.flatMap(event => event.lanes)), [players]);
@@ -690,7 +692,11 @@ export default function GameScreen({ recording, setup: latestSetup, match, oppon
     return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); timers.forEach(clearTimeout); };
   }, [state, setup.party, players]);
   useEffect(() => {
-    if (state !== 'ready') { setLit(new Set()); return; }
+    if (state !== 'ready') {
+      // oxlint-disable-next-line react/set-state-in-effect -- Held keys must not stay lit after the ready card.
+      setLit(new Set());
+      return;
+    }
     const change = (down: boolean) => (event: KeyboardEvent) => setLit(previous => {
       if (previous.has(event.code) === down) return previous;
       const next = new Set(previous);

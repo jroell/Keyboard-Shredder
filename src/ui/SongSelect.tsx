@@ -60,12 +60,17 @@ export default function SongSelect() {
     if (!restored.current && songs.length) {
       restored.current = true;
       const found = songs.findIndex(item => item.id === last.songId);
-      if (found >= 0) { setIndex(found); return; }
+      if (found >= 0) {
+        // oxlint-disable-next-line react/set-state-in-effect -- Restored once, when the songs arrive.
+        setIndex(found);
+        return;
+      }
     }
     if (restored.current && last.genre !== genre) setIndex(0);
     last.genre = genre;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- Only a new genre or a new list moves the highlight.
   }, [genre, songs.length]);
+  // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
   useEffect(() => { if (song && restored.current) last.songId = song.id; }, [song?.id]);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -75,10 +80,12 @@ export default function SongSelect() {
     if (!song) return;
     const timer = setTimeout(() => previewSong(song.id, settings.musicVolume), 380);
     return () => clearTimeout(timer);
+  // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
   }, [song?.id, settings.musicVolume]);
   useEffect(() => stopPreview, []);
 
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- Drop the old board while the next one loads.
     setBoard(undefined);
     if (!song || song.model !== 'starter-setlist' || !isRanked(mods)) return;
     let active = true;
@@ -86,12 +93,14 @@ export default function SongSelect() {
       fetchBoard(song.id, difficulty, mods).then(next => { if (active) setBoard(next); }).catch(() => {});
     }, 300);
     return () => { active = false; clearTimeout(timer); };
+  // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
   }, [song?.id, song?.model, difficulty, mods]);
 
   // The chart for the highlighted song, to show how busy this difficulty is before you commit.
   const [chart, setChart] = useState<Chart>();
   useEffect(() => {
     if (!song) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- Show the cached chart at once, or nothing.
     setChart(charts.get(song.id));
     if (charts.has(song.id)) return;
     let active = true;
@@ -102,6 +111,7 @@ export default function SongSelect() {
       }).catch(() => {});
     }, 250);
     return () => { active = false; clearTimeout(timer); };
+  // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
   }, [song?.id]);
   const counts = useMemo(() => {
     if (!chart) return null;
@@ -132,9 +142,12 @@ export default function SongSelect() {
         onClick={event => { event.currentTarget.blur(); sfx.play('ui-toggle'); setGenre(name); }}>{name}</button>)}
     </div>
     <div className="songs-layout">
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role -- ARIA listbox */}
       <ul className="song-list" ref={list} role="listbox" aria-label="Songs">
         {songs.map((item, itemIndex) => {
           const best = save.records[recordKey(item.id, difficulty)];
+          // Arrow keys and Enter are handled for the whole list by useMenuKeys.
+          // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-to-interactive-role
           return <li key={item.id} role="option" aria-selected={itemIndex === index} className={itemIndex === index ? 'active' : ''}
             onClick={() => { if (itemIndex === index) play(); else { sfx.play('ui-move'); setIndex(itemIndex); } }}
             onDoubleClick={play}>

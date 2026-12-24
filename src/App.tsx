@@ -112,7 +112,7 @@ export default function App() {
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
   const invite = useMemo(() => new URLSearchParams(location.search).get('duel'), []);
-  const challenge = useMemo(readChallenge, []);
+  const challenge = useMemo(() => readChallenge(), []);
   const [notice, setNotice] = useState(() => !readChallenge() && new URLSearchParams(location.search).has('c')
     ? 'That challenge link is not valid. It may have been cut short when it was copied.' : '');
   // After switching player the game reloads. Land on the menu and say who is playing.
@@ -235,7 +235,11 @@ export default function App() {
     if (!challenge || challenged.current || !ready || !songs.length) return;
     challenged.current = true;
     history.replaceState(null, '', location.pathname);
-    if (!songs.some(song => song.id === challenge.songId)) { setNotice('That challenge is for a song that is not in the setlist any more.'); return; }
+    if (!songs.some(song => song.id === challenge.songId)) {
+      // oxlint-disable-next-line react/set-state-in-effect -- Runs once, when the setlist arrives.
+      setNotice('That challenge is for a song that is not in the setlist any more.');
+      return;
+    }
     void launch(challenge.songId, challenge.setup, { name: 'menu' });
   }, [challenge, ready, songs, launch]);
 

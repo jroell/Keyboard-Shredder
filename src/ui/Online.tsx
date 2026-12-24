@@ -39,6 +39,8 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
   const refresh = useRef(app.refreshProfile);
   refresh.current = app.refreshProfile;
   const awarded = useRef('');
+  // When the shared start time falls on this page's clock, fixed when the server first announces it.
+  const scheduled = useRef<{ epoch: number; perf: number }>(null);
 
   useEffect(() => {
     let active = true;
@@ -70,6 +72,9 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     client.on('connect_error', (reason: Error) => { setConnected(false); setError(reason.message); });
     client.on('disconnect', () => setConnected(false));
     client.on('duel', (next: Duel) => {
+      if (next.startAt && scheduled.current?.epoch !== next.startAt) {
+        scheduled.current = { epoch: next.startAt, perf: performance.now() + next.startAt - Date.now() - serverOffset.current };
+      }
       setDuel(next);
       if (next.phase === 'finished') refresh.current();
     });
@@ -99,6 +104,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     }).catch(() => {
       if (serial === fetchTrack.current) setError('Could not load the shared track. Try again.');
     });
+    // oxlint-disable-next-line react/exhaustive-deps -- A request counter, not a rendered node.
     return () => { fetchTrack.current++; };
   }, [activeId, activeSongId, reload]);
 
@@ -138,11 +144,6 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     goal.current = { round: duel.round, combo: me.bestCombo, full: me.hits > 0 && me.accuracy === 100 && me.bestCombo >= me.hits };
   }
   const other = duel?.players.find(player => player.slot !== slot);
-  const scheduled = useRef<{ epoch: number; perf: number }>(null);
-  if (duel?.startAt && scheduled.current?.epoch !== duel.startAt) {
-    scheduled.current = { epoch: duel.startAt, perf: performance.now() + duel.startAt - Date.now() - serverOffset.current };
-  }
-
   // Online games earn experience like any other run.
   useEffect(() => {
     if (!duel || duel.phase !== 'finished' || !me || awarded.current === duel.round) return;

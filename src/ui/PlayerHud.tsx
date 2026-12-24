@@ -102,9 +102,11 @@ const PlayerHud = forwardRef<HudHandle, { label?: string; boostKey: string; show
       <div className="hud-streak" ref={streakBox}><Flame aria-hidden="true" size={18} /><strong ref={streak} data-testid="combo">0</strong><span>streak</span></div>
     </div>
     <div className="hud-right">
+      {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Known gap: no aria-valuenow yet. */}
       <div className="hud-meter crowd" ref={crowd} data-zone="mid" role="meter" aria-label="Crowd energy" aria-valuemin={0} aria-valuemax={100}>
         <Users aria-hidden="true" size={16} /><div className="tube"><i /></div><span>Crowd</span>
       </div>
+      {/* oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- Known gap: no aria-valuenow yet. */}
       <div className="hud-meter amp" ref={amp} data-ready="false" data-boost="false" role="meter" aria-label="Amp charge" aria-valuemin={0} aria-valuemax={100}>
         <Zap aria-hidden="true" size={16} /><div className="tube"><i /></div><span>Amp</span>
         <kbd>{boostKey}</kbd>

@@ -61,6 +61,7 @@ export default function DemoHighway({ look, colors, skill = 0.97, crowd = false 
     };
     frame = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+  // oxlint-disable-next-line react/exhaustive-deps -- An equal look in a new object must not restart the demo.
   }, [look.theme, look.gem, look.fx, look.hidden, look.calm, colors, skill, crowd]);
   return <canvas ref={canvas} className="demo-highway" aria-hidden="true" />;
 }

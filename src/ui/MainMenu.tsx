@@ -59,7 +59,7 @@ export default function MainMenu() {
       ...(app.config?.musicEnabled ? [{ id: 'create', label: 'Create a track', icon: Music2, blurb: 'Describe any style of music. Play it a minute later.', detail: app.user || app.config.localTest ? 'Any genre you can describe' : 'Sign in to compose', art: stageArt('glass-circuit') ?? stage, run: go({ name: 'create' }) }] : []),
       { id: 'settings', label: 'Settings', icon: Settings, blurb: 'Keys, note speed, timing, sound and your account.', detail: '', art: stageArt('arc-lights') ?? stage, run: go({ name: 'settings' }) },
     ];
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- The items are rebuilt when something they show changes.
   }, [app.songs.length, app.config, app.user, app.profile, daily, dailyDone, tourCleared, nextTour, lessonsPassed, starTotal, save.achievements, save.totals.bestWpm]);
 
   useMenuKeys({ count: items.length, index, setIndex, enabled: !welcome && !switching, onPick: picked => { sfx.play('ui-select'); items[picked].run(); } });

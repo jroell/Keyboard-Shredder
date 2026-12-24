@@ -134,6 +134,10 @@ export default function Results({ recording, setup, result, bot, onReplay, onExi
   const [shareStatus, setShareStatus] = useState('');
   const [postError, setPostError] = useState('');
   const [attempt, setAttempt] = useState(0);
+  const retryPost = () => {
+    setPostError('');
+    setAttempt(value => value + 1);
+  };
   const [offsetApplied, setOffsetApplied] = useState(false);
   const primary = useRef<HTMLButtonElement>(null);
   const party = setup.party;
@@ -184,14 +188,12 @@ export default function Results({ recording, setup, result, bot, onReplay, onExi
       later(600, () => void confetti({ particleCount: 90, spread: 80, origin: { y: 0.3 }, disableForReducedMotion: true }));
     }
     return () => timers.forEach(clearTimeout);
-    // The sequence plays once per result.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // oxlint-disable-next-line react/exhaustive-deps -- The sequence plays once per result.
   }, [result]);
 
   useEffect(() => {
     if (!ranked) return;
     let active = true;
-    setPostError('');
     submitScore({ songId: song.id, difficulty: setup.difficulty, mods: setup.mods, daily: setup.daily }, result.log)
       .then(reply => { if (active) setSubmitted(reply); })
       .catch(reason => { if (active) setPostError(reason instanceof Error ? reason.message : 'Could not post your score.'); })
@@ -221,7 +223,7 @@ export default function Results({ recording, setup, result, bot, onReplay, onExi
     };
     window.addEventListener('keydown', keys);
     return () => window.removeEventListener('keydown', keys);
-  }, [onReplay, onExit, next]);
+  }, [onReplay, onExit, next, failed, setDone, setup.set, summary]);
 
   const share = () => {
     const link = challengeLink(song.id, setup.difficulty, summary.score, save.name, setup.mods);
@@ -414,9 +416,9 @@ export default function Results({ recording, setup, result, bot, onReplay, onExi
         <h2>Leaderboard{setDone ? `: ${song.title}` : ''} {submitted && <span>You are #{submitted.rank}{submitted.daily ? ` · daily #${submitted.daily.rank}` : ''}</span>}</h2>
         {board ? <ol>{board.entries.slice(0, 5).map(entry => <li key={entry.rank + entry.name} className={entry.you ? 'you' : ''}>
           <span>{entry.rank}</span><strong>{entry.name}</strong><em>{entry.score.toLocaleString()}</em></li>)}</ol>
-          : postError ? <p className="muted" role="alert">{postError} <button className="link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>
+          : postError ? <p className="muted" role="alert">{postError} <button className="link" onClick={retryPost}>Try again</button></p>
           : <p className="muted">Posting your score…</p>}
-        {board && postError && <p className="muted" role="alert">{postError} <button className="link" onClick={() => setAttempt(value => value + 1)}>Try again</button></p>}
+        {board && postError && <p className="muted" role="alert">{postError} <button className="link" onClick={retryPost}>Try again</button></p>}
       </div>}
       {setDone && venueBoard && venueBoard.entries.length > 0 && <div className="results-board">
         <h2>Venue leaderboard: {setup.set!.name} {venueBoard.you && <span>You are #{venueBoard.you.rank}</span>}</h2>
