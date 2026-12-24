@@ -14,7 +14,7 @@ import { launchParams } from '../../state/launch-params';
 import { currentPlayer, saveStore, settingsStore, useCell } from '../../state/store';
 import KeyboardGuide, { type KeyboardHandle } from '../KeyboardGuide';
 import PlayerHud, { type HudHandle } from '../PlayerHud';
-import Results from '../Results';
+import Results from '../results/Results';
 import { describeRun } from './labels';
 import PauseCard from './PauseCard';
 import PracticePicker from './PracticePicker';
