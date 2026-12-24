@@ -195,7 +195,7 @@ test(
   { timeout: 60_000 },
   async () => {
     const data = mkdtempSync(join(tmpdir(), 'shredder-server-'));
-    const db = new DatabaseSync(join(data, 'library.sqlite'));
+    const db = new DatabaseSync(join(data, 'library.sqlite'), { timeout: 5000 });
     db.exec(`
       CREATE TABLE jobs (
         id TEXT PRIMARY KEY, owner TEXT NOT NULL, prompt TEXT NOT NULL, seconds INTEGER NOT NULL,

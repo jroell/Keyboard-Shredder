@@ -36,6 +36,7 @@ export function createJobStore(limits: { perUser: number; perDay: number }) {
   const db = new DatabaseSync(join(root, 'library.sqlite'));
   db.exec(`
     PRAGMA journal_mode = WAL;
+    PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS jobs (
       id TEXT PRIMARY KEY, owner TEXT NOT NULL, prompt TEXT NOT NULL, seconds INTEGER NOT NULL,
       request_key TEXT NOT NULL, stage TEXT NOT NULL, error TEXT, duration_ms INTEGER,
