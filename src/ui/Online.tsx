@@ -104,8 +104,10 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     }).catch(() => {
       if (serial === fetchTrack.current) setError('Could not load the shared track. Try again.');
     });
-    // oxlint-disable-next-line react/exhaustive-deps -- A request counter, not a rendered node.
-    return () => { fetchTrack.current++; };
+    return () => {
+      // oxlint-disable-next-line react/exhaustive-deps -- A request counter, not a rendered node.
+      fetchTrack.current++;
+    };
   }, [activeId, activeSongId, reload]);
 
   async function send(event: string, ...args: unknown[]) {

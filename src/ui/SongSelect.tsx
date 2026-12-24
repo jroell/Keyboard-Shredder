@@ -70,8 +70,10 @@ export default function SongSelect() {
     last.genre = genre;
     // oxlint-disable-next-line react/exhaustive-deps -- Only a new genre or a new list moves the highlight.
   }, [genre, songs.length]);
-  // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
-  useEffect(() => { if (song && restored.current) last.songId = song.id; }, [song?.id]);
+  useEffect(() => {
+    if (song && restored.current) last.songId = song.id;
+    // oxlint-disable-next-line react/exhaustive-deps -- Keyed by the song id.
+  }, [song?.id]);
   useEffect(() => {
     list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [index, songs]);
@@ -147,9 +149,15 @@ export default function SongSelect() {
         {songs.map((item, itemIndex) => {
           const best = save.records[recordKey(item.id, difficulty)];
           // Arrow keys and Enter are handled for the whole list by useMenuKeys.
-          // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-to-interactive-role
-          return <li key={item.id} role="option" aria-selected={itemIndex === index} className={itemIndex === index ? 'active' : ''}
-            onClick={() => { if (itemIndex === index) play(); else { sfx.play('ui-move'); setIndex(itemIndex); } }}
+          return (
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
+            <li
+              key={item.id}
+              // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-to-interactive-role
+              role="option"
+              aria-selected={itemIndex === index}
+              className={itemIndex === index ? 'active' : ''}
+              onClick={() => { if (itemIndex === index) play(); else { sfx.play('ui-move'); setIndex(itemIndex); } }}
             onDoubleClick={play}>
             <span className="song-thumb" style={{ backgroundImage: `url("${stageArt(item.id) ?? fallbackArt}")` }} aria-hidden="true">
               <i style={{ '--hue': genreHue(item.genre || 'My tracks') } as CSSProperties}>{genreCode(item.genre || 'My tracks')}</i></span>
@@ -157,7 +165,8 @@ export default function SongSelect() {
               {item.intensity ? <span className="intensity" title={`Intensity ${item.intensity} of 5`} aria-label={`Intensity ${item.intensity} of 5`}>{Array.from({ length: 5 }, (_, i) => <i key={i} className={i < item.intensity! ? 'on' : ''} />)}</span> : null}</small></span>
             {best ? <span className="song-best"><Stars count={best.stars} size={12} /><b data-grade={best.grade[0]}>{best.grade}</b></span>
               : <span className="song-best unplayed" aria-label="Not played yet">–</span>}
-          </li>;
+          </li>
+          );
         })}
         {!songs.length && <li className="empty">{app.songs.length ? 'No songs in this genre yet.' : 'Loading the setlist…'}</li>}
       </ul>
