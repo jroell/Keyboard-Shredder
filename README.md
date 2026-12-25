@@ -53,8 +53,8 @@ Add `?bot=0.9` to the address and the computer plays for you, hitting about nine
 ```sh
 npm run check                             # lint, format, types, unused code, tests, build
 npx playwright install chromium firefox   # once
-npm run test:smoke                        # 19 short browser tests, under 2 minutes
-npm run test:e2e -- --project=chromium    # all 46 browser tests, about 20 minutes
+npm run test:smoke                        # 22 short browser tests, under 2 minutes
+npm run test:e2e -- --project=chromium    # all 51 browser tests, about 20 minutes
 npm run test:analysis                     # the Python worker, after setup:analysis
 ```
 
