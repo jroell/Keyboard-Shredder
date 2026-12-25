@@ -20,6 +20,8 @@ export function useDuel(invite: string, initialCoop: boolean) {
   const [track, setTrack] = useState<Recording>();
   const [error, setError] = useState('');
   const [connected, setConnected] = useState(false);
+  /** True once nothing will connect again unless the player asks. */
+  const [lost, setLost] = useState(false);
   const [syncing, setSyncing] = useState(true);
   const socket = useRef<Socket>(null);
   const roomId = useRef(invite);
@@ -45,8 +47,9 @@ export function useDuel(invite: string, initialCoop: boolean) {
       },
     });
     socket.current = client;
+    client.io.on('reconnect_failed', () => setLost(true));
     client.on('connect', async () => {
-      setConnected(true);
+      setLost(false);
       setSyncing(true);
       setError('');
       try {
@@ -64,14 +67,24 @@ export function useDuel(invite: string, initialCoop: boolean) {
       } catch (reason) {
         if (active) setError(reason instanceof Error ? reason.message : 'Could not join the game.');
       } finally {
-        if (active) setSyncing(false);
+        if (active) {
+          setSyncing(false);
+          // Only now, back in the room, will the server accept this player's actions.
+          setConnected(client.connected);
+        }
       }
     });
+    // A client is inactive after the server itself closes or refuses the connection. It does not try again then.
     client.on('connect_error', (reason: Error) => {
       setConnected(false);
-      setError(reason.message);
+      if (!client.active) setLost(true);
+      // In a game, a network failure has its own notice, and the transport's words mean nothing to a player.
+      if (!client.active || !inRoom.current) setError(reason.message);
     });
-    client.on('disconnect', () => setConnected(false));
+    client.on('disconnect', () => {
+      setConnected(false);
+      if (!client.active) setLost(true);
+    });
     client.on('duel', (next: Duel) => {
       if (next.startAt && scheduled.current?.epoch !== next.startAt) {
         scheduled.current = {
@@ -89,6 +102,7 @@ export function useDuel(invite: string, initialCoop: boolean) {
     return () => {
       active = false;
       client.off();
+      client.io.off('reconnect_failed');
       // The browser's Back button leaves the game too. A reload does not run this, so it can rejoin.
       // The server drops a message that arrives together with the disconnect, so wait for its answer.
       if (inRoom.current && client.connected) client.timeout(2000).emit('leave-duel', () => client.disconnect());
@@ -129,7 +143,8 @@ export function useDuel(invite: string, initialCoop: boolean) {
   }, [activeId, activeSongId, reload]);
 
   async function send(event: string, ...args: unknown[]) {
-    if (!socket.current?.connected) throw new Error('Reconnecting to the game.');
+    if (!socket.current?.connected)
+      throw new Error(lost ? 'Press Reconnect to get back into the game.' : 'Reconnecting to the game.');
     await request(socket.current, event, ...args);
   }
   function action(event: string, ...args: unknown[]) {
@@ -217,13 +232,17 @@ export function useDuel(invite: string, initialCoop: boolean) {
     track,
     error,
     connected,
+    lost,
     syncing,
     goal,
     lastGoal,
     send,
     action,
     leave,
-    reconnect: () => socket.current?.connect(),
+    reconnect: () => {
+      setLost(false);
+      socket.current?.connect();
+    },
     reloadTrack: () => {
       setError('');
       setReload(count => count + 1);

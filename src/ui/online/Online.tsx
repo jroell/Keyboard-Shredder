@@ -26,6 +26,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     track,
     error,
     connected,
+    lost,
     syncing,
     goal,
     lastGoal,
@@ -70,19 +71,37 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
     );
   }
 
+  const connection = !connected && (
+    <div className="toast error" role={lost ? 'alert' : 'status'}>
+      {lost ? (
+        <>
+          Connection to the game lost.
+          <button className="link" onClick={reconnect}>
+            Reconnect
+          </button>
+        </>
+      ) : (
+        'Reconnecting to the game…'
+      )}
+    </div>
+  );
+
   if (duel.phase === 'finished' || duel.phase === 'canceled') {
     return (
-      <DuelFinale
-        duel={duel}
-        slot={slot}
-        connected={connected}
-        error={error}
-        lastGoal={lastGoal.current}
-        nextPick={nextPick}
-        setNextPick={setNextPick}
-        action={action}
-        onBack={() => void leave()}
-      />
+      <>
+        <DuelFinale
+          duel={duel}
+          slot={slot}
+          connected={connected}
+          error={error}
+          lastGoal={lastGoal.current}
+          nextPick={nextPick}
+          setNextPick={setNextPick}
+          action={action}
+          onBack={() => void leave()}
+        />
+        {connection}
+      </>
     );
   }
 
@@ -136,6 +155,7 @@ export default function Online({ invite, initialCoop }: { invite: string; initia
         </main>
       )}
       <DuelScoreboard duel={duel} slot={slot} />
+      {connection}
     </div>
   );
 }

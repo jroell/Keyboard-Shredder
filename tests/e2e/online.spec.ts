@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type WebSocketRoute } from '@playwright/test';
 import { playSong, waitForState } from '../helpers/player';
 import { button, heading, openMenu, points, seedPlayer, songTimeout, test, withOnlineGuest } from './fixtures';
 
@@ -54,6 +54,81 @@ test('Two co-op guests reach the team target and continue to Midnight Toll on th
       await expect(button(player, 'Ready up')).toBeEnabled();
       await expect(player).toHaveURL(invite);
     }
+  });
+});
+
+/** Stands between one page and the game server, so a test can cut that player off. */
+async function gameLink(page: Page) {
+  let up = true;
+  let socket: WebSocketRoute | undefined;
+  await page.routeWebSocket(/\/socket\.io\//, route => {
+    // A reply that no game server would send fails a try at once, as an unreachable server does.
+    if (!up) return route.send('unreachable');
+    socket = route;
+    route.connectToServer();
+  });
+  return {
+    /** The network goes away, so every automatic try fails. */
+    async drop() {
+      up = false;
+      await socket!.close();
+    },
+    restore() {
+      up = true;
+    },
+    /** The server closes the connection, after which the browser does not try again by itself. */
+    kick() {
+      socket!.send('41');
+    },
+  };
+}
+
+test('When every automatic try to reach an online lobby has failed, Reconnect brings the host back.', async ({
+  page,
+  game,
+}) => {
+  const link = await gameLink(page);
+  await openMenu(page, game.url, 'Host');
+  await button(page, 'Play online').click();
+  await button(page, 'Create invite').click();
+  await expect(page.getByText('Waiting for an opponent…')).toBeVisible();
+  await link.drop();
+  await expect(page.getByText('Reconnecting to the game…')).toBeVisible();
+  // Eight tries with growing waits take about half a minute.
+  await expect(page.getByText('Connection to the game lost.')).toBeVisible({ timeout: 70_000 });
+  // The notice is the only alert: the failed tries add no wording of their own.
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  link.restore();
+  await button(page, 'Reconnect').click();
+  await expect(page.getByText(/Reconnecting to the game|Connection to the game lost/)).toHaveCount(0);
+  // The server holds the difficulty, so it only changes if the host is connected again.
+  await page.getByRole('combobox', { name: /^Your difficulty/ }).selectOption('hard');
+  await expect(page.getByRole('complementary', { name: 'Duel scoreboard' }).getByText('Hard')).toBeVisible();
+});
+
+test('A player cut off during an online song, and again on the final scores, can press Reconnect each time.', async ({
+  browser,
+  page,
+  game,
+}) => {
+  const link = await gameLink(page);
+  await withOnlineGuest(browser, page, game.url, false, async () => {
+    const lost = page.getByText('Connection to the game lost.');
+    await waitForState(page, 'playing');
+    link.kick();
+    await expect(lost).toBeVisible();
+    const notice = page.getByText(/Reconnecting to the game|Connection to the game lost/);
+    await button(page, 'Reconnect').click();
+    await expect(notice).toHaveCount(0);
+
+    await expect(heading(page, 'Draw')).toBeVisible({ timeout: songTimeout });
+    await expect(button(page, 'Rematch')).toBeEnabled();
+    link.kick();
+    await expect(lost).toBeVisible();
+    await expect(button(page, 'Rematch')).toBeDisabled();
+    await button(page, 'Reconnect').click();
+    await expect(notice).toHaveCount(0);
+    await expect(button(page, 'Rematch')).toBeEnabled();
   });
 });
 
