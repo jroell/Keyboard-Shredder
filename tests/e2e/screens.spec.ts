@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Request } from '@playwright/test';
 import { waitForState } from '../helpers/player';
 import {
   button,
@@ -283,23 +283,42 @@ test(
 );
 
 test(
-  'Going offline from the main menu opens Quick play or offers to reload the screen.',
+  'A screen whose code cannot be downloaded says it did not load, goes back to the menu, and opens after Reload and try again.',
+  { tag: '@smoke' },
+  async ({ page, game }) => {
+    const code = /\/assets\/SongSelect-[\w-]+\.js$/;
+    await page.route(code, route => route.abort());
+    await openMenu(page, game.url);
+    await button(page, 'Quick play').click();
+    const failed = heading(page, 'This screen did not load');
+    await expect(failed).toBeVisible();
+    await button(page, 'Back to menu').click();
+    await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
+    await button(page, 'Quick play').click();
+    await expect(failed).toBeVisible();
+    await page.unroute(code);
+    await button(page, 'Reload and try again').click();
+    await expect(songRow(page, 'River Amp')).toBeVisible();
+  },
+);
+
+test(
+  'Quick play opens with the network off once the main menu has had time to fetch it in the background.',
   { tag: '@smoke' },
   async ({ page, context, game }) => {
+    const loading = new Set<Request>();
+    page.on('request', request => {
+      if (/\/assets\/.+\.js$/.test(request.url())) loading.add(request);
+    });
+    page.on('requestfinished', request => loading.delete(request));
+    const fetched = page.waitForEvent('requestfinished', request => /\/SongSelect-[\w-]+\.js$/.test(request.url()));
     await openMenu(page, game.url);
+    await fetched;
+    await expect.poll(() => loading.size).toBe(0);
     await context.setOffline(true);
     try {
       await button(page, 'Quick play').click();
-      const quick = heading(page, 'Quick play');
-      const error = heading(page, 'This screen did not load');
-      await expect(quick.or(error)).toBeVisible();
-      if (await error.isVisible()) {
-        await expect(button(page, 'Reload and try again')).toBeEnabled();
-        await button(page, 'Back to menu').click();
-        await expect(page.getByRole('navigation', { name: 'Main menu' })).toBeVisible();
-      } else {
-        await expect(songRow(page, 'River Amp')).toBeVisible();
-      }
+      await expect(songRow(page, 'River Amp')).toBeVisible();
     } finally {
       await context.setOffline(false);
     }
