@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { waitForState } from '../helpers/player';
 import {
   button,
   chooseSong,
@@ -43,6 +44,37 @@ test.describe('Phone layout', () => {
       await expect.poll(() => hudPoints(page)).toBeGreaterThan(0);
       await waitForResults(page, 'Rough night');
       await fits();
+    },
+  );
+
+  test(
+    'A touch pad held down while the song pauses still scores a note after Resume.',
+    { tag: '@smoke' },
+    async ({ page, game }) => {
+      await openMenu(page, game.url);
+      await button(page, 'Quick play').click();
+      await chooseSong(page, 'River Amp');
+      const taps = (await noteTimes(page)).filter(event => event.lanes.length === 1 && !event.durationMs);
+      const lane = taps.find(event => event.timeMs >= 3000)!.lanes[0];
+      const notes = taps.filter(event => event.timeMs >= 3000 && event.lanes[0] === lane).slice(0, 4);
+      await start(page);
+      const pad = button(page, `Play lane ${lane + 1}`);
+      await pad.hover();
+      await page.mouse.down();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog', { name: 'Paused' })).toBeVisible();
+      await page.mouse.up();
+      expect(await hudPoints(page)).toBe(0);
+      await button(page, 'Resume').click();
+      await waitForState(page, 'playing');
+      const box = (await pad.boundingBox())!;
+      for (const note of notes) {
+        await waitForPosition(page, note.timeMs - 50);
+        await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+        await waitForPosition(page, note.timeMs + 250);
+        if ((await hudPoints(page)) > 0) break;
+      }
+      expect(await hudPoints(page)).toBeGreaterThan(0);
     },
   );
 });

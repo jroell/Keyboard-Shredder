@@ -92,7 +92,6 @@ export default function GameScreen({
   matchRef.current = match;
   const opponentBoost = useRef(opponentBoostUntil);
   opponentBoost.current = opponentBoostUntil;
-  const touch = useRef(new Map<number, number>());
   const bot = useMemo(() => botSkill(), []);
   const artwork = stageArt(song.id);
 
@@ -516,7 +515,6 @@ export default function GameScreen({
         <TouchPads
           keys={players[0].keys}
           layout={layouts[0]}
-          touch={touch}
           onLane={(lane, down, timestamp) => session.current?.laneInput(0, lane, down, timestamp)}
           onBoost={timestamp => session.current?.boost(0, timestamp)}
         />

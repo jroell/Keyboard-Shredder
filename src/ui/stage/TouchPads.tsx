@@ -1,4 +1,4 @@
-import type { CSSProperties, RefObject } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import { Zap } from 'lucide-react';
 import { keyLabel } from '../../../shared/practice';
 import type { LaneLayout } from '../../game/render/types';
@@ -6,14 +6,14 @@ import type { LaneLayout } from '../../game/render/types';
 type Props = {
   keys: string[];
   layout: LaneLayout;
-  /** Which lane each finger is on. It outlives the pads, so the stage owns it. */
-  touch: RefObject<Map<number, number>>;
   onLane: (lane: number, down: boolean, timestamp: number) => void;
   onBoost: (timestamp: number) => void;
 };
 
 /** On-screen frets and the overdrive button for one player on a touch screen. */
-export default function TouchPads({ keys, layout, touch, onLane, onBoost }: Props) {
+export default function TouchPads({ keys, layout, onLane, onBoost }: Props) {
+  // Which lane each finger is on. A pad removed under a finger gets no release event, so this must end with the pads.
+  const touch = useRef(new Map<number, number>());
   return (
     <>
       <div className="touch-pads" aria-label="Touch fret pads">
