@@ -1,39 +1,6 @@
-import { expect, type Browser, type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { playSong, waitForState } from '../helpers/player';
-import { button, guestHeaders, heading, openMenu, points, seedPlayer, songTimeout, test } from './fixtures';
-
-async function withOnlineGuest(
-  browser: Browser,
-  page: Page,
-  url: string,
-  coop: boolean,
-  run: (guest: Page, invite: string) => Promise<void>,
-) {
-  const context = await browser.newContext();
-  try {
-    const guest = await context.newPage();
-    await openMenu(page, url, 'Host');
-    if (coop) {
-      await button(page, 'World tour').click();
-      await button(page, 'Tour with a friend').click();
-    } else {
-      await button(page, 'Play online').click();
-      await page.getByRole('combobox', { name: 'Track', exact: true }).selectOption('river-amp');
-    }
-    await page.getByLabel(coop ? 'Co-op difficulty' : 'Duel difficulty').selectOption('easy');
-    await button(page, 'Create invite').click();
-    const invite = await page.getByLabel('Invite link').inputValue();
-    await seedPlayer(guest, 'Guest');
-    await guest.goto(invite);
-    await expect(button(guest, 'Ready up')).toBeEnabled();
-    expect((await guestHeaders(page)).Authorization).not.toBe((await guestHeaders(guest)).Authorization);
-    await button(page, 'Ready up').click();
-    await button(guest, 'Ready up').click();
-    await run(guest, invite);
-  } finally {
-    await context.close();
-  }
-}
+import { button, heading, openMenu, points, seedPlayer, songTimeout, test, withOnlineGuest } from './fixtures';
 
 const finalOnlineScores = (page: Page) => page.locator('.duel-finale .party-results > div > strong');
 

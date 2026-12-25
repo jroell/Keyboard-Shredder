@@ -303,6 +303,8 @@ export default function GameScreen({
     // One automatic try per scheduled start. If the browser blocks audio, the Join button takes over.
     if (!match?.startAt || state !== 'ready' || joined.current === match.startAt) return;
     joined.current = match.startAt;
+    // After a reload there has been no gesture yet, so the try would hang with the Join button disabled.
+    if (navigator.userActivation?.hasBeenActive === false) return;
     void session.current?.start();
   }, [match?.startAt, state]);
 

@@ -1,5 +1,5 @@
 // A real server on its own port and data folder for each test, and the steps the browser tests share.
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type Browser, type Page } from '@playwright/test';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
@@ -212,4 +212,38 @@ export async function waitForPosition(page: Page, ms: number) {
     ms,
     { timeout: 20_000 },
   );
+}
+
+/** A host and a guest in one online game, both ready, so the song is about to start. */
+export async function withOnlineGuest(
+  browser: Browser,
+  page: Page,
+  url: string,
+  coop: boolean,
+  run: (guest: Page, invite: string) => Promise<void>,
+) {
+  const context = await browser.newContext();
+  try {
+    const guest = await context.newPage();
+    await openMenu(page, url, 'Host');
+    if (coop) {
+      await button(page, 'World tour').click();
+      await button(page, 'Tour with a friend').click();
+    } else {
+      await button(page, 'Play online').click();
+      await page.getByRole('combobox', { name: 'Track', exact: true }).selectOption('river-amp');
+    }
+    await page.getByLabel(coop ? 'Co-op difficulty' : 'Duel difficulty').selectOption('easy');
+    await button(page, 'Create invite').click();
+    const invite = await page.getByLabel('Invite link').inputValue();
+    await seedPlayer(guest, 'Guest');
+    await guest.goto(invite);
+    await expect(button(guest, 'Ready up')).toBeEnabled();
+    expect((await guestHeaders(page)).Authorization).not.toBe((await guestHeaders(guest)).Authorization);
+    await button(page, 'Ready up').click();
+    await button(guest, 'Ready up').click();
+    await run(guest, invite);
+  } finally {
+    await context.close();
+  }
 }
