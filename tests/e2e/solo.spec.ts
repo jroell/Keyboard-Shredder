@@ -244,7 +244,7 @@ test('A Blacktop Sparks hit brings the lead guitar into the mix and adjacent mis
   await expect.poll(() => hudPoints(page)).toBeGreaterThan(0);
 });
 
-test('Space leaves an uncharged amp alone and doubles the next note award when the amp is full.', async ({
+test('Space leaves an uncharged amp alone, a full amp keeps its icon and label uncovered, and Space then doubles the next note award.', async ({
   browserName,
   page,
   game,
@@ -313,7 +313,22 @@ test('Space leaves an uncharged amp alone and doubles the next note award when t
   expect(normal.award).toBeGreaterThan(0);
 
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog', { name: 'Paused' }).getByRole('button', { name: 'Restart' }).click();
+  const paused = page.getByRole('dialog', { name: 'Paused' });
+  await expect(paused).toBeVisible();
+  const gaps = await amp.evaluate(meter => {
+    const tube = meter.querySelector('.tube')!;
+    const [pulse] = tube.getAnimations();
+    pulse.pause();
+    pulse.currentTime = pulse.effect!.getComputedTiming().duration as number;
+    const box = tube.getBoundingClientRect();
+    return {
+      icon: box.top - meter.querySelector('svg')!.getBoundingClientRect().bottom,
+      label: meter.querySelector('span')!.getBoundingClientRect().top - box.bottom,
+    };
+  });
+  expect(gaps.icon, 'pixels between the icon and the tube at its largest').toBeGreaterThanOrEqual(0);
+  expect(gaps.label, 'pixels between the tube at its largest and the label').toBeGreaterThanOrEqual(0);
+  await paused.getByRole('button', { name: 'Restart' }).click();
   await waitForState(page, 'playing');
   await playSong(page, { until: target.timeMs - 350 });
   const boosted = await measure(true);
